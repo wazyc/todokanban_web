@@ -151,9 +151,16 @@ TODO Kanban WebのREST API仕様です。
 ```json
 {
   "taskName": "更新後のタスク名",
-  "status": "completed"
+  "description": "更新後の説明",
+  "status": "completed",
+  "completedDate": "2026-02-01"
 }
 ```
+
+注意:
+- `completedDate`は任意項目で、完了日を手動で設定する場合に指定します
+- `status`を`completed`に変更する際、`completedDate`を指定しない場合は現在日付が自動設定されます
+- `status`を`pending`に変更すると、`completedDate`は自動的にクリアされます
 
 ### DELETE /tasks/{taskId}
 
@@ -171,6 +178,7 @@ TODO Kanban WebのREST API仕様です。
   "tasks": [
     {
       "taskName": "タスク1",
+      "description": "タスク1の説明",
       "workDate": "2026-02-01",
       "color": "#3498db"
     }

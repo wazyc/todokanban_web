@@ -1,7 +1,7 @@
 """
 認証APIのテスト
 
-/auth/* エンドポイントの機能をテストする。
+/api/auth/* エンドポイントの機能をテストする。
 """
 
 import os
@@ -57,7 +57,7 @@ class TestLoginEndpoint:
 
     def test_login_with_valid_credentials(self, client):
         """正しい認証情報でログインできる"""
-        response = client.post('/todokanban/auth/login', json={
+        response = client.post('/todokanban/api/auth/login', json={
             'login_id': 'admin',
             'password': 'admin'
         })
@@ -73,7 +73,7 @@ class TestLoginEndpoint:
 
     def test_login_with_invalid_password(self, client):
         """間違ったパスワードでログイン失敗"""
-        response = client.post('/todokanban/auth/login', json={
+        response = client.post('/todokanban/api/auth/login', json={
             'login_id': 'admin',
             'password': 'wrongpassword'
         })
@@ -85,7 +85,7 @@ class TestLoginEndpoint:
 
     def test_login_with_non_existing_user(self, client):
         """存在しないユーザーでログイン失敗"""
-        response = client.post('/todokanban/auth/login', json={
+        response = client.post('/todokanban/api/auth/login', json={
             'login_id': 'nonexistent',
             'password': 'password'
         })
@@ -97,7 +97,7 @@ class TestLoginEndpoint:
 
     def test_login_without_login_id(self, client):
         """login_idなしでログイン失敗"""
-        response = client.post('/todokanban/auth/login', json={
+        response = client.post('/todokanban/api/auth/login', json={
             'password': 'admin'
         })
 
@@ -108,7 +108,7 @@ class TestLoginEndpoint:
 
     def test_login_without_password(self, client):
         """パスワードなしでログイン失敗"""
-        response = client.post('/todokanban/auth/login', json={
+        response = client.post('/todokanban/api/auth/login', json={
             'login_id': 'admin'
         })
 
@@ -119,13 +119,13 @@ class TestLoginEndpoint:
 
     def test_login_creates_session(self, client):
         """ログイン後にセッションが作成される"""
-        client.post('/todokanban/auth/login', json={
+        client.post('/todokanban/api/auth/login', json={
             'login_id': 'admin',
             'password': 'admin'
         })
 
         # セッション確認エンドポイントにアクセス
-        response = client.get('/todokanban/auth/session')
+        response = client.get('/todokanban/api/auth/session')
 
         assert response.status_code == 200
         data = response.get_json()
@@ -140,13 +140,13 @@ class TestLogoutEndpoint:
     def test_logout_successfully(self, client):
         """正常にログアウトできる"""
         # まずログイン
-        client.post('/todokanban/auth/login', json={
+        client.post('/todokanban/api/auth/login', json={
             'login_id': 'admin',
             'password': 'admin'
         })
 
         # ログアウト
-        response = client.post('/todokanban/auth/logout')
+        response = client.post('/todokanban/api/auth/logout')
 
         assert response.status_code == 200
         data = response.get_json()
@@ -155,16 +155,16 @@ class TestLogoutEndpoint:
     def test_session_cleared_after_logout(self, client):
         """ログアウト後にセッションがクリアされる"""
         # まずログイン
-        client.post('/todokanban/auth/login', json={
+        client.post('/todokanban/api/auth/login', json={
             'login_id': 'admin',
             'password': 'admin'
         })
 
         # ログアウト
-        client.post('/todokanban/auth/logout')
+        client.post('/todokanban/api/auth/logout')
 
         # セッション確認
-        response = client.get('/todokanban/auth/session')
+        response = client.get('/todokanban/api/auth/session')
 
         assert response.status_code == 200
         data = response.get_json()
@@ -173,7 +173,7 @@ class TestLogoutEndpoint:
 
     def test_logout_when_not_logged_in(self, client):
         """未ログイン状態でもログアウトは成功する"""
-        response = client.post('/todokanban/auth/logout')
+        response = client.post('/todokanban/api/auth/logout')
 
         assert response.status_code == 200
         data = response.get_json()
@@ -185,7 +185,7 @@ class TestSessionEndpoint:
 
     def test_session_when_not_authenticated(self, client):
         """未認証時はauthenticated=falseを返す"""
-        response = client.get('/todokanban/auth/session')
+        response = client.get('/todokanban/api/auth/session')
 
         assert response.status_code == 200
         data = response.get_json()
@@ -196,13 +196,13 @@ class TestSessionEndpoint:
     def test_session_when_authenticated(self, client):
         """認証済み時はユーザー情報を返す"""
         # ログイン
-        client.post('/todokanban/auth/login', json={
+        client.post('/todokanban/api/auth/login', json={
             'login_id': 'admin',
             'password': 'admin'
         })
 
         # セッション確認
-        response = client.get('/todokanban/auth/session')
+        response = client.get('/todokanban/api/auth/session')
 
         assert response.status_code == 200
         data = response.get_json()
@@ -221,14 +221,14 @@ class TestSessionPersistence:
     def test_session_persists_across_requests(self, client):
         """セッションが複数リクエストで維持される"""
         # ログイン
-        client.post('/todokanban/auth/login', json={
+        client.post('/todokanban/api/auth/login', json={
             'login_id': 'admin',
             'password': 'admin'
         })
 
         # 複数回セッション確認
         for _ in range(3):
-            response = client.get('/todokanban/auth/session')
+            response = client.get('/todokanban/api/auth/session')
             data = response.get_json()
             assert data['data']['authenticated'] is True
             assert data['data']['user']['login_id'] == 'admin'

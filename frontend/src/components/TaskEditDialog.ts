@@ -42,6 +42,9 @@ export class TaskEditDialog {
   private statusButton: HTMLSpanElement | null = null;
   private colorPicker: ColorPicker | null = null;
   private datePicker: DatePicker | null = null;
+  private completedDateSpan: HTMLSpanElement | null = null;
+  private completedDateInput: HTMLInputElement | null = null;
+  private editedCompletedDate: string | null = null;
 
   /**
    * コンストラクタ
@@ -153,7 +156,7 @@ export class TaskEditDialog {
     const descInput = document.createElement('textarea');
     descInput.name = 'description';
     descInput.className = 'form-input';
-    descInput.rows = 3;
+    descInput.rows = 2;
     descInput.value = task.description || '';
     descGroup.appendChild(descInput);
     form.appendChild(descGroup);
@@ -243,18 +246,62 @@ export class TaskEditDialog {
     this.updateStatusLabel();
     statusContainer.appendChild(this.statusButton);
 
-    statusGroup.appendChild(statusContainer);
-    form.appendChild(statusGroup);
-
     // 完了日（完了時のみ表示）
     if (task.status === 'completed' && task.completedDate) {
-      const completedDateGroup = this.createFormGroup('完了日', 'completedDate');
-      const completedDateSpan = document.createElement('span');
-      completedDateSpan.className = 'task-edit-form__value';
-      completedDateSpan.textContent = task.completedDate;
-      completedDateGroup.appendChild(completedDateSpan);
-      form.appendChild(completedDateGroup);
+      const completedDateLabel = document.createElement('span');
+      completedDateLabel.className = 'status-completed-date-label';
+      completedDateLabel.textContent = '完了日:';
+      statusContainer.appendChild(completedDateLabel);
+
+      // 完了日表示（ダブルクリックで編集可能）
+      this.completedDateSpan = document.createElement('span');
+      this.completedDateSpan.className = 'status-completed-date-value';
+      this.completedDateSpan.textContent = task.completedDate;
+      this.completedDateSpan.title = 'ダブルクリックで編集';
+      this.completedDateSpan.style.cursor = 'pointer';
+      
+      // 完了日入力フィールド（初期は非表示）
+      this.completedDateInput = document.createElement('input');
+      this.completedDateInput.type = 'date';
+      this.completedDateInput.className = 'status-completed-date-input';
+      this.completedDateInput.value = task.completedDate;
+      this.completedDateInput.style.display = 'none';
+      
+      // ダブルクリックで編集モードに切り替え
+      this.completedDateSpan.addEventListener('dblclick', () => {
+        if (this.completedDateSpan && this.completedDateInput) {
+          this.completedDateSpan.style.display = 'none';
+          this.completedDateInput.style.display = 'inline-block';
+          this.completedDateInput.focus();
+        }
+      });
+      
+      // 入力フィールドからフォーカスが外れたら表示モードに戻す
+      this.completedDateInput.addEventListener('blur', () => {
+        if (this.completedDateSpan && this.completedDateInput) {
+          const newDate = this.completedDateInput.value;
+          if (newDate) {
+            this.completedDateSpan.textContent = newDate;
+            this.editedCompletedDate = newDate;
+          }
+          this.completedDateInput.style.display = 'none';
+          this.completedDateSpan.style.display = 'inline';
+        }
+      });
+      
+      // Enterキーで確定
+      this.completedDateInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && this.completedDateInput) {
+          this.completedDateInput.blur();
+        }
+      });
+      
+      statusContainer.appendChild(this.completedDateSpan);
+      statusContainer.appendChild(this.completedDateInput);
     }
+
+    statusGroup.appendChild(statusContainer);
+    form.appendChild(statusGroup);
 
     container.appendChild(form);
 
@@ -335,7 +382,7 @@ export class TaskEditDialog {
     }
 
     // 更新データを作成
-    const updateData = {
+    const updateData: any = {
       taskName,
       description: (formData.get('description') as string) || '',
       workDate,
@@ -343,6 +390,11 @@ export class TaskEditDialog {
       color: this.colorPicker?.getValue() || '#3b82f6',
       status: this.currentStatus,
     };
+
+    // 完了日が編集されている場合は含める
+    if (this.editedCompletedDate !== null) {
+      updateData.completedDate = this.editedCompletedDate;
+    }
 
     try {
       await put(`/tasks/${this.options.task.taskId}`, updateData);

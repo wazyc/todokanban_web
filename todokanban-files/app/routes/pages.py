@@ -5,6 +5,8 @@ HTML画面の表示を提供する。
 """
 
 from flask import Blueprint, render_template, redirect, url_for, session, current_app
+from app.database.connection import DatabaseConnection
+from app.repositories.user_repository import UserRepository
 
 
 def create_pages_blueprint(app_root: str) -> Blueprint:
@@ -59,6 +61,12 @@ def create_pages_blueprint(app_root: str) -> Blueprint:
         # 管理者は管理者画面にリダイレクト
         if session.get('role') == 'admin':
             return redirect(f'/{app_root}/admin')
+
+        # 最終利用日時を更新
+        db_path = current_app.config.get('DATABASE_PATH')
+        db = DatabaseConnection(db_path)
+        user_repo = UserRepository(db)
+        user_repo.update_last_access(session['user_id'])
 
         return render_template('main.html', app_root=app_root)
 

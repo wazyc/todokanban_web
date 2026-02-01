@@ -255,6 +255,31 @@ class TaskRepository(BaseRepository):
         affected = self.execute_update(query, [task_id, user_id])
         return affected > 0
 
+    def update_completed_date(
+        self,
+        task_id: int,
+        user_id: int,
+        completed_date: str
+    ) -> bool:
+        """
+        完了日を更新
+
+        Args:
+            task_id: タスクID
+            user_id: ユーザーID
+            completed_date: 完了日（YYYY-MM-DD形式）
+
+        Returns:
+            更新成功時True、対象が存在しない場合False
+        """
+        query = """
+            UPDATE tasks
+            SET completed_date = ?
+            WHERE task_id = ? AND user_id = ? AND status = 'completed'
+        """
+        affected = self.execute_update(query, [completed_date, task_id, user_id])
+        return affected > 0
+
     def delete_task(self, task_id: int, user_id: int) -> bool:
         """
         タスクを削除

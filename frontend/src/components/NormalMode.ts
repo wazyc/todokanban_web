@@ -192,6 +192,12 @@ export class NormalMode {
     taskNameCell.appendChild(taskNameLink);
     row.appendChild(taskNameCell);
 
+    // 説明列
+    const descCell = document.createElement('td');
+    descCell.className = 'normal-mode__description';
+    descCell.textContent = task.description || '';
+    row.appendChild(descCell);
+
     // 担当者列
     const assigneeCell = document.createElement('td');
     assigneeCell.className = 'normal-mode__assignee';
@@ -203,7 +209,14 @@ export class NormalMode {
     statusCell.className = 'normal-mode__status';
     const statusBadge = document.createElement('span');
     statusBadge.className = `badge badge--${task.status === 'completed' ? 'completed' : 'pending'}`;
-    statusBadge.textContent = task.status === 'completed' ? '完了' : '未実施';
+    
+    // 完了の場合は完了日も表示
+    if (task.status === 'completed' && task.completedDate) {
+      statusBadge.textContent = `完了 ${task.completedDate}`;
+    } else {
+      statusBadge.textContent = task.status === 'completed' ? '完了' : '未実施';
+    }
+    
     statusCell.appendChild(statusBadge);
     row.appendChild(statusCell);
 
@@ -224,7 +237,7 @@ export class NormalMode {
     if (showGroup) {
       headers.push('グループ');
     }
-    headers.push('タスク名', '担当者', '状態');
+    headers.push('タスク名', '説明', '担当者', '状態');
 
     for (const header of headers) {
       const th = document.createElement('th');

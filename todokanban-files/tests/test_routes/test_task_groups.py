@@ -64,7 +64,7 @@ def client(app):
 @pytest.fixture
 def logged_in_client(client):
     """ログイン済みテスト用HTTPクライアント"""
-    client.post('/todokanban/auth/login', json={
+    client.post('/todokanban/api/auth/login', json={
         'login_id': 'testuser',
         'password': 'password'
     })

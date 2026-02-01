@@ -20,7 +20,7 @@ def create_auth_blueprint(app_root: str) -> Blueprint:
     Returns:
         Blueprint: 認証用Blueprint
     """
-    auth_bp = Blueprint('auth', __name__, url_prefix=f'/{app_root}/auth')
+    auth_bp = Blueprint('auth', __name__, url_prefix=f'/{app_root}/api/auth')
 
     @auth_bp.route('/login', methods=['POST'])
     def login():

@@ -12,6 +12,8 @@ services:
       dockerfile: Dockerfile
     ports:
       - "${PORT:-8080}:5000"
+    # expose:
+    #   - "5000"
     volumes:
       # データベース永続化
       - ./db:/app/db
@@ -21,6 +23,8 @@ services:
       - ./todokanban-files/app:/app/app
       - ./todokanban-files/templates:/app/templates
       - ./todokanban-files/static:/app/static
+      # テストコードマウント
+      - ./todokanban-files/tests:/app/tests
     environment:
       - FLASK_ENV=${FLASK_ENV:-development}
       - FLASK_DEBUG=${FLASK_DEBUG:-1}

@@ -51,6 +51,7 @@ def create_admin_blueprint(app_root: str) -> Blueprint:
             'loginId': user['login_id'],
             'displayName': user['display_name'],
             'role': user['role'],
+            'lastAccessAt': user.get('last_access_at'),
             'createdAt': user['created_at'],
             'updatedAt': user['updated_at']
         }

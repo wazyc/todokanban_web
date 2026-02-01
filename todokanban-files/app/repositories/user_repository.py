@@ -129,6 +129,25 @@ class UserRepository(BaseRepository):
         # password_hashを除く
         return [self._remove_password_hash(user) for user in users]
 
+    def update_last_access(self, user_id: int) -> bool:
+        """
+        最終利用日時を更新
+
+        Args:
+            user_id: ユーザーID
+
+        Returns:
+            更新成功時はTrue
+        """
+        query = f"""
+            UPDATE {self.table_name}
+            SET last_access_at = CURRENT_TIMESTAMP
+            WHERE {self.primary_key} = ?
+        """
+        with self.db.get_connection() as conn:
+            cursor = conn.execute(query, (user_id,))
+            return cursor.rowcount > 0
+
     def _hash_password(self, password: str) -> str:
         """
         パスワードをbcryptでハッシュ化

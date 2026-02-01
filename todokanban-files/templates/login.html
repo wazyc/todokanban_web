@@ -165,7 +165,7 @@
             setLoading(true);
             
             try {
-                const response = await fetch(`/${APP_ROOT}/auth/login`, {
+                const response = await fetch(`/${APP_ROOT}/api/auth/login`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'

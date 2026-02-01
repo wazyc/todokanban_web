@@ -56,7 +56,7 @@ def client(app):
 @pytest.fixture
 def admin_client(client):
     """管理者としてログイン済みのクライアント"""
-    client.post('/todokanban/auth/login', json={
+    client.post('/todokanban/api/auth/login', json={
         'login_id': 'admin',
         'password': 'admin'
     })
@@ -80,7 +80,7 @@ def app_with_user(app):
 @pytest.fixture
 def user_client(app_with_user, client):
     """一般ユーザーとしてログイン済みのクライアント"""
-    client.post('/todokanban/auth/login', json={
+    client.post('/todokanban/api/auth/login', json={
         'login_id': 'testuser',
         'password': 'password123'
     })
@@ -108,6 +108,8 @@ class TestGetUsers:
             assert 'loginId' in user
             assert 'displayName' in user
             assert 'role' in user
+            # 最終利用日時が含まれる（nullの場合もある）
+            assert 'lastAccessAt' in user
 
     def test_get_users_without_auth(self, client):
         """未認証時は401エラー"""
@@ -121,7 +123,7 @@ class TestGetUsers:
     def test_get_users_as_normal_user(self, app_with_user, client):
         """一般ユーザーは403エラー"""
         # 一般ユーザーでログイン
-        client.post('/todokanban/auth/login', json={
+        client.post('/todokanban/api/auth/login', json={
             'login_id': 'testuser',
             'password': 'password123'
         })
@@ -223,7 +225,7 @@ class TestCreateUser:
 
     def test_create_user_as_normal_user(self, app_with_user, client):
         """一般ユーザーは403エラー"""
-        client.post('/todokanban/auth/login', json={
+        client.post('/todokanban/api/auth/login', json={
             'login_id': 'testuser',
             'password': 'password123'
         })
@@ -246,10 +248,10 @@ class TestCreateUser:
         })
 
         # ログアウト
-        admin_client.post('/todokanban/auth/logout')
+        admin_client.post('/todokanban/api/auth/logout')
 
         # 作成したユーザーでログイン
-        response = client.post('/todokanban/auth/login', json={
+        response = client.post('/todokanban/api/auth/login', json={
             'login_id': 'logintest',
             'password': 'testpassword'
         })
@@ -301,17 +303,17 @@ class TestUpdatePassword:
         )
 
         # ログアウト
-        admin_client.post('/todokanban/auth/logout')
+        admin_client.post('/todokanban/api/auth/logout')
 
         # 古いパスワードではログインできない
-        old_response = client.post('/todokanban/auth/login', json={
+        old_response = client.post('/todokanban/api/auth/login', json={
             'login_id': 'pwdlogin',
             'password': 'oldpassword'
         })
         assert old_response.status_code == 401
 
         # 新しいパスワードでログインできる
-        new_response = client.post('/todokanban/auth/login', json={
+        new_response = client.post('/todokanban/api/auth/login', json={
             'login_id': 'pwdlogin',
             'password': 'newpassword'
         })
@@ -357,7 +359,7 @@ class TestUpdatePassword:
 
     def test_update_password_as_normal_user(self, app_with_user, client):
         """一般ユーザーは403エラー"""
-        client.post('/todokanban/auth/login', json={
+        client.post('/todokanban/api/auth/login', json={
             'login_id': 'testuser',
             'password': 'password123'
         })
@@ -406,10 +408,10 @@ class TestDeleteUser:
         admin_client.delete(f'/todokanban/api/admin/users/{user_id}')
 
         # ログアウト
-        admin_client.post('/todokanban/auth/logout')
+        admin_client.post('/todokanban/api/auth/logout')
 
         # 削除されたユーザーでログイン試行
-        response = client.post('/todokanban/auth/login', json={
+        response = client.post('/todokanban/api/auth/login', json={
             'login_id': 'deletelogin',
             'password': 'password'
         })
@@ -443,7 +445,7 @@ class TestDeleteUser:
 
     def test_delete_user_as_normal_user(self, app_with_user, client):
         """一般ユーザーは403エラー"""
-        client.post('/todokanban/auth/login', json={
+        client.post('/todokanban/api/auth/login', json={
             'login_id': 'testuser',
             'password': 'password123'
         })
@@ -499,3 +501,91 @@ class TestUserListContent:
 
         login_ids = [u['loginId'] for u in users]
         assert 'deleteduser' not in login_ids
+
+
+class TestLastAccessInUserList:
+    """ユーザー一覧における最終利用日時のテスト"""
+
+    def test_last_access_at_is_null_for_new_user(self, admin_client):
+        """新規作成されたユーザーの最終利用日時はnullである"""
+        # ユーザー作成
+        create_response = admin_client.post('/todokanban/api/admin/users', json={
+            'loginId': 'newaccessuser',
+            'displayName': '新規アクセステスト',
+            'password': 'password'
+        })
+        assert create_response.status_code == 201
+
+        # ユーザー一覧を取得
+        response = admin_client.get('/todokanban/api/admin/users')
+        data = response.get_json()
+        users = data['data']['users']
+
+        # 作成したユーザーを検索
+        new_user = next((u for u in users if u['loginId'] == 'newaccessuser'), None)
+        assert new_user is not None
+        assert new_user['lastAccessAt'] is None
+
+    def test_last_access_at_is_set_after_main_page_access(self, app, client):
+        """メイン画面アクセス後は最終利用日時が設定される"""
+        from app.repositories.user_repository import UserRepository
+        from app.database.connection import DatabaseConnection
+
+        # 管理者でログイン
+        client.post('/todokanban/api/auth/login', json={
+            'login_id': 'admin',
+            'password': 'admin'
+        })
+
+        # 一般ユーザーを作成
+        create_response = client.post('/todokanban/api/admin/users', json={
+            'loginId': 'accesseduser',
+            'displayName': 'アクセス済みユーザー',
+            'password': 'password123'
+        })
+        assert create_response.status_code == 201
+
+        # 作成したユーザーでログイン（管理者からログアウト）
+        client.post('/todokanban/api/auth/logout')
+        client.post('/todokanban/api/auth/login', json={
+            'login_id': 'accesseduser',
+            'password': 'password123'
+        })
+
+        # メイン画面にアクセス
+        response = client.get('/todokanban/')
+        assert response.status_code == 200
+
+        # 管理者で再ログイン
+        client.post('/todokanban/api/auth/logout')
+        client.post('/todokanban/api/auth/login', json={
+            'login_id': 'admin',
+            'password': 'admin'
+        })
+
+        # ユーザー一覧を取得
+        response = client.get('/todokanban/api/admin/users')
+        assert response.status_code == 200
+        data = response.get_json()
+        assert data['success'] is True
+        users = data['data']['users']
+
+        # アクセスしたユーザーを検索
+        accessed_user = next((u for u in users if u['loginId'] == 'accesseduser'), None)
+        assert accessed_user is not None
+        assert accessed_user['lastAccessAt'] is not None
+
+    def test_admin_last_access_at_remains_null(self, admin_client):
+        """管理者の最終利用日時はnullのままである"""
+        # 管理者画面にアクセス済み（admin_clientフィクスチャによる）
+
+        # ユーザー一覧を取得
+        response = admin_client.get('/todokanban/api/admin/users')
+        data = response.get_json()
+        users = data['data']['users']
+
+        # 管理者ユーザーを検索
+        admin = next((u for u in users if u['loginId'] == 'admin'), None)
+        assert admin is not None
+        # 管理者はメイン画面にアクセスしないため、最終利用日時はnull
+        assert admin['lastAccessAt'] is None

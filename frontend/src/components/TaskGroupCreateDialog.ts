@@ -349,6 +349,18 @@ export class TaskGroupCreateDialog {
     });
     row.appendChild(nameInput);
 
+    // 説明
+    const descInput = document.createElement('input');
+    descInput.type = 'text';
+    descInput.className = 'form-input form-input--desc';
+    descInput.value = task.description;
+    descInput.placeholder = '説明';
+    descInput.dataset.testid = `task-desc-${index}`;
+    descInput.addEventListener('input', (e) => {
+      this.tasks[index].description = (e.target as HTMLInputElement).value;
+    });
+    row.appendChild(descInput);
+
     // 作業日
     const dateInput = document.createElement('input');
     dateInput.type = 'date';
