@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}TODO Kanban - メイン{% endblock %}
+
+{% block content %}
+<div class="main-layout">
+    <!-- ヘッダー -->
+    <header class="main-header">
+        <div class="main-header__left">
+            <!-- モード切替 -->
+            <div class="main-header__mode-toggle">
+                <button type="button" id="btn-normal-mode" class="btn btn--primary">通常</button>
+                <button type="button" id="btn-kanban-mode" class="btn btn--secondary">かんばん</button>
+            </div>
+        </div>
+        <div class="main-header__right">
+            <button type="button" id="btn-new-task" class="btn btn--primary">タスク登録</button>
+            <button type="button" id="btn-assignee-master" class="btn btn--secondary">担当者マスタ</button>
+            <button type="button" id="btn-task-set" class="btn btn--secondary">タスクセット</button>
+            <button type="button" id="btn-settings" class="btn btn--secondary" title="設定">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+            </button>
+            <span class="main-header__user-info">{{ session.get('login_id', '') }} / {{ session.get('display_name', '') }}</span>
+            <button type="button" id="btn-logout" class="btn btn--outline">ログアウト</button>
+        </div>
+    </header>
+
+    <!-- フィルターバー -->
+    <div class="filter-bar">
+        <div class="filter-bar__left">
+            <label class="filter-bar__checkbox">
+                <input type="checkbox" id="chk-show-completed" checked>
+                <span>完了済みを表示</span>
+            </label>
+        </div>
+        <div class="filter-bar__right" id="sort-options">
+            <span class="filter-bar__label">並び順:</span>
+            <label class="filter-bar__radio">
+                <input type="radio" name="sort-order" value="date" checked>
+                <span>作業日順</span>
+            </label>
+            <label class="filter-bar__radio">
+                <input type="radio" name="sort-order" value="group">
+                <span>タスクグループ順</span>
+            </label>
+        </div>
+    </div>
+
+    <!-- ローディング表示 -->
+    <div id="loading-indicator" class="loading-container" style="display: none;">
+        <div class="loading-spinner"></div>
+        <p>読み込み中...</p>
+    </div>
+
+    <!-- エラー表示 -->
+    <div id="error-message" class="alert alert--error" style="display: none;"></div>
+
+    <!-- メインコンテンツ -->
+    <main class="main-content">
+        <!-- 通常モード表示領域 -->
+        <div id="normal-mode-container" class="mode-container"></div>
+        
+        <!-- かんばんモード表示領域 -->
+        <div id="kanban-mode-container" class="mode-container" style="display: none;"></div>
+    </main>
+</div>
+
+<!-- ユーザー情報（JavaScript用） -->
+<script>
+    window.USER_INFO = {
+        userId: {{ session.get('user_id', 0) }},
+        loginId: '{{ session.get('login_id', '') }}',
+        displayName: '{{ session.get('display_name', '') }}',
+        role: '{{ session.get('role', '') }}'
+    };
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.bundle.js') }}"></script>
+{% endblock %}

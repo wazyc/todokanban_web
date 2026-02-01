@@ -1,0 +1,139 @@
+/**
+ * TODO Kanban Web スタイル変数定義
+ *
+ * 共通のスタイル変数を定義する。
+ */
+
+// ========================================
+// カラーパレット（パステルカラー）
+// ========================================
+
+// プライマリカラー（淡いブルー）
+$color-primary: #80d5f4;
+$color-primary-dark: rgb(98, 165, 192);
+$color-primary-light: #bfe2f0;
+
+// セカンダリカラー（淡いミントグリーン）
+$color-secondary: #9be8cb;
+$color-secondary-dark: #73d6a9;
+$color-secondary-light: #bef4e0;
+
+// アクセントカラー（淡いコーラルピンク）
+$color-accent: #d1675f;
+$color-accent-dark: #fd8f89;
+$color-accent-light: #febcb7;
+
+// グレースケール（温かみのあるグレー）
+$color-white: #ffffff;
+$color-gray-50: #fdfcfb;
+$color-gray-100: #f9f7f5;
+$color-gray-200: #f0ebe6;
+$color-gray-300: #e5ddd5;
+$color-gray-400: #d4c9be;
+$color-gray-500: #b8a99a;
+$color-gray-600: #8f8279;
+$color-gray-700: #5f564f;
+$color-gray-800: #3d3835;
+$color-gray-900: #2a2624;
+$color-black: #1a1817;
+
+// ステータスカラー（パステルトーン）
+$color-success: #94e7c8;
+$color-warning: #fce391;
+$color-error: #ffa49e;
+$color-info: #95d2e8;
+
+// タスク状態カラー（パステルトーン）
+$color-task-pending: #44add4;
+$color-task-in-progress: #e5c14c;
+$color-task-completed: #38c591;
+$color-task-skip: #c48d52;
+
+// ========================================
+// タイポグラフィ
+// ========================================
+
+$font-family-base: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif;
+$font-family-monospace: 'Consolas', 'Monaco', monospace;
+
+$font-size-xs: 0.75rem;   // 12px
+$font-size-sm: 0.875rem;  // 14px
+$font-size-base: 1rem;    // 16px
+$font-size-lg: 1.125rem;  // 18px
+$font-size-xl: 1.25rem;   // 20px
+$font-size-2xl: 1.5rem;   // 24px
+$font-size-3xl: 2rem;     // 32px
+
+$font-weight-normal: 400;
+$font-weight-medium: 500;
+$font-weight-bold: 700;
+
+$line-height-tight: 1.25;
+$line-height-base: 1.5;
+$line-height-loose: 1.75;
+
+// ========================================
+// スペーシング
+// ========================================
+
+$spacing-0: 0;
+$spacing-1: 0.25rem;  // 4px
+$spacing-2: 0.5rem;   // 8px
+$spacing-3: 0.75rem;  // 12px
+$spacing-4: 1rem;     // 16px
+$spacing-5: 1.25rem;  // 20px
+$spacing-6: 1.5rem;   // 24px
+$spacing-8: 2rem;     // 32px
+$spacing-10: 2.5rem;  // 40px
+$spacing-12: 3rem;    // 48px
+
+// ========================================
+// ボーダー
+// ========================================
+
+$border-radius-sm: 0.25rem;   // 4px
+$border-radius-base: 0.375rem; // 6px
+$border-radius-lg: 0.5rem;    // 8px
+$border-radius-xl: 0.75rem;   // 12px
+$border-radius-full: 9999px;
+
+$border-width: 1px;
+$border-color: $color-gray-300;
+
+// ========================================
+// シャドウ
+// ========================================
+
+$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+$shadow-base: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+$shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+$shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+$shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+
+// ========================================
+// トランジション
+// ========================================
+
+$transition-fast: 150ms ease;
+$transition-base: 200ms ease;
+$transition-slow: 300ms ease;
+
+// ========================================
+// Zインデックス
+// ========================================
+
+$z-index-dropdown: 1000;
+$z-index-modal-backdrop: 1040;
+$z-index-modal: 1050;
+$z-index-tooltip: 1070;
+$z-index-toast: 1090;
+
+// ========================================
+// ブレークポイント
+// ========================================
+
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-lg: 1024px;
+$breakpoint-xl: 1280px;
+$breakpoint-2xl: 1536px;

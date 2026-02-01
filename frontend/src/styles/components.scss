@@ -1,0 +1,1368 @@
+/**
+ * TODO Kanban Web コンポーネントスタイル
+ *
+ * 共通UIコンポーネントのスタイルを定義する。
+ */
+
+@import 'variables';
+
+// ========================================
+// ボタン
+// ========================================
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: $spacing-2 $spacing-4;
+  font-size: $font-size-base;
+  font-weight: $font-weight-medium;
+  line-height: $line-height-base;
+  border-radius: $border-radius-base;
+  transition: background-color $transition-fast, border-color $transition-fast, color $transition-fast;
+  cursor: pointer;
+  border: $border-width solid transparent;
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba($color-primary, 0.2);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn--primary {
+  background-color: $color-primary;
+  color: $color-white;
+
+  &:hover:not(:disabled) {
+    background-color: $color-primary-dark;
+  }
+}
+
+.btn--secondary {
+  background-color: $color-gray-200;
+  color: $color-gray-800;
+
+  &:hover:not(:disabled) {
+    background-color: $color-gray-300;
+  }
+}
+
+.btn--danger {
+  background-color: $color-error;
+  color: $color-white;
+
+  &:hover:not(:disabled) {
+    background-color: $color-accent-dark;
+  }
+  
+  // アイコンボタンの場合は背景なし、アイコンを赤に
+  &.btn--icon {
+    background-color: transparent;
+    color: $color-error;
+    
+    &:hover:not(:disabled) {
+      background-color: rgba($color-error, 0.1);
+      color: $color-accent-dark;
+    }
+  }
+}
+
+.btn--outline {
+  background-color: transparent;
+  border-color: $color-primary;
+  color: $color-primary;
+
+  &:hover:not(:disabled) {
+    background-color: $color-primary;
+    color: $color-white;
+  }
+}
+
+.btn--sm {
+  padding: $spacing-1 $spacing-2;
+  font-size: $font-size-sm;
+}
+
+.btn--lg {
+  padding: $spacing-3 $spacing-6;
+  font-size: $font-size-lg;
+}
+
+.btn--icon {
+  padding: $spacing-1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  
+  svg {
+    display: block;
+  }
+}
+
+// ========================================
+// カード
+// ========================================
+
+.card {
+  background-color: $color-white;
+  border-radius: $border-radius-lg;
+  box-shadow: $shadow-base;
+  overflow: hidden;
+}
+
+.card__header {
+  padding: $spacing-4;
+  border-bottom: $border-width solid $border-color;
+}
+
+.card__title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-medium;
+}
+
+.card__body {
+  padding: $spacing-4;
+}
+
+.card__footer {
+  padding: $spacing-4;
+  border-top: $border-width solid $border-color;
+  background-color: $color-gray-100;
+}
+
+// ========================================
+// バッジ
+// ========================================
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: $spacing-1 $spacing-2;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  border-radius: $border-radius-full;
+}
+
+.badge--pending {
+  background-color: rgba($color-task-pending, 0.1);
+  color: $color-task-pending;
+}
+
+.badge--in-progress {
+  background-color: rgba($color-task-in-progress, 0.1);
+  color: $color-task-in-progress;
+}
+
+.badge--completed {
+  background-color: rgba($color-task-completed, 0.1);
+  color: $color-task-completed;
+}
+
+.badge--skip {
+  background-color: rgba($color-task-skip, 0.1);
+  color: $color-task-skip;
+}
+
+// ========================================
+// フォームコンポーネント
+// ========================================
+
+.form-group {
+  margin-bottom: $spacing-4;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: $spacing-2;
+  font-weight: $font-weight-medium;
+  color: $color-gray-700;
+}
+
+.form-input {
+  width: 100%;
+  padding: $spacing-2 $spacing-3;
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-base;
+
+  &:focus {
+    outline: none;
+    border-color: $color-primary;
+    box-shadow: 0 0 0 3px rgba($color-primary, 0.2);
+  }
+}
+
+.form-select {
+  width: 100%;
+  padding: $spacing-2 $spacing-3;
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-base;
+  background-color: $color-white;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+    border-color: $color-primary;
+    box-shadow: 0 0 0 3px rgba($color-primary, 0.2);
+  }
+}
+
+.form-error {
+  color: $color-error;
+  font-size: $font-size-sm;
+  margin-top: $spacing-1;
+}
+
+// ========================================
+// ダイアログ（モーダル）
+// ========================================
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba($color-black, 0.5);
+  z-index: $z-index-modal-backdrop;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog {
+  background-color: $color-white;
+  border-radius: $border-radius-lg;
+  box-shadow: $shadow-xl;
+  max-width: 500px;
+  width: 90%;
+  max-height: 90vh;
+  overflow: auto;
+  z-index: $z-index-modal;
+}
+
+.dialog__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-4;
+  border-bottom: $border-width solid $border-color;
+}
+
+.dialog__title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-medium;
+}
+
+.dialog__close {
+  color: $color-gray-500;
+  font-size: $font-size-xl;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-gray-700;
+  }
+}
+
+.dialog__body {
+  padding: $spacing-5;
+}
+
+.dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: $spacing-2;
+  padding: $spacing-4;
+  border-top: $border-width solid $border-color;
+}
+
+// ========================================
+// アラート
+// ========================================
+
+.alert {
+  padding: $spacing-3 $spacing-4;
+  border-radius: $border-radius-base;
+  margin-bottom: $spacing-4;
+}
+
+.alert--success {
+  background-color: rgba($color-success, 0.1);
+  color: $color-success;
+  border: $border-width solid $color-success;
+}
+
+.alert--warning {
+  background-color: rgba($color-warning, 0.1);
+  color: darken($color-warning, 10%);
+  border: $border-width solid $color-warning;
+}
+
+.alert--error {
+  background-color: rgba($color-error, 0.1);
+  color: $color-error;
+  border: $border-width solid $color-error;
+}
+
+.alert--info {
+  background-color: rgba($color-info, 0.1);
+  color: $color-info;
+  border: $border-width solid $color-info;
+}
+
+// ========================================
+// ローディング
+// ========================================
+
+.loading-spinner {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border: 3px solid $color-gray-300;
+  border-top-color: $color-primary;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ========================================
+// カラーピッカー
+// ========================================
+
+.color-picker {
+  display: inline-block;
+  position: relative;
+}
+
+.color-picker__trigger {
+  width: 36px;
+  height: 36px;
+  border: 2px solid $color-gray-300;
+  border-radius: $border-radius-base;
+  cursor: pointer;
+  transition: border-color $transition-fast, box-shadow $transition-fast;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+
+  &:hover {
+    border-color: $color-gray-400;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: $color-primary;
+    box-shadow: 0 0 0 3px rgba($color-primary, 0.2);
+  }
+}
+
+.color-picker__trigger-icon {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  font-size: 8px;
+  color: $color-white;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
+  line-height: 1;
+}
+
+.color-picker__dropdown {
+  position: fixed;
+  background-color: $color-white;
+  border: 1px solid $color-gray-200;
+  border-radius: $border-radius-base;
+  box-shadow: $shadow-lg;
+  padding: $spacing-2;
+  z-index: $z-index-tooltip;  // ダイアログより前面に表示
+  display: none;
+}
+
+.color-picker__dropdown--open {
+  display: block;
+}
+
+.color-picker__options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: $spacing-2;
+}
+
+.color-picker__option {
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: $border-radius-base;
+  cursor: pointer;
+  transition: transform $transition-fast, border-color $transition-fast;
+
+  &:hover {
+    transform: scale(1.1);
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba($color-primary, 0.3);
+  }
+}
+
+.color-picker__option--selected {
+  border-color: $color-gray-800;
+  box-shadow: 0 0 0 2px $color-white, 0 0 0 4px $color-gray-800;
+}
+
+.color-picker--disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+// ========================================
+// 日付ピッカー
+// ========================================
+
+.date-picker {
+  display: inline-block;
+  width: 100%;
+}
+
+.date-picker__input {
+  width: 100%;
+}
+
+// ========================================
+// ダイアログサイズバリエーション
+// ========================================
+
+.dialog--sm {
+  max-width: 360px;
+}
+
+.dialog--lg {
+  max-width: 900px;
+}
+
+.dialog--xl {
+  max-width: 1100px;
+}
+
+// ========================================
+// メインレイアウト
+// ========================================
+
+.main-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;  // 全体のスクロールを防ぎ、子要素で制御
+}
+
+.main-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-3 $spacing-4;
+  background-color: $color-white;
+  border-bottom: $border-width solid $border-color;
+  box-shadow: $shadow-sm;
+}
+
+.main-header__left {
+  display: flex;
+  align-items: center;
+}
+
+.main-header__title {
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  color: $color-primary;
+  margin: 0;
+}
+
+.main-header__center {
+  display: flex;
+  align-items: center;
+}
+
+.main-header__mode-toggle {
+  display: flex;
+  gap: $spacing-1;
+}
+
+.main-header__right {
+  display: flex;
+  align-items: center;
+  gap: $spacing-2;
+}
+
+.main-header__user-info {
+  font-size: $font-size-sm;
+  color: $color-gray-600;
+  padding: 0 $spacing-2;
+  border-left: $border-width solid $border-color;
+}
+
+.main-content {
+  flex: 1;
+  padding: $spacing-4;
+  overflow: hidden;  // 子要素でスクロールを制御するためhiddenに変更
+  display: flex;
+  flex-direction: column;
+  min-height: 0;  // flexbox内での高さ計算を正しく動作させる
+}
+
+// ========================================
+// フィルターバー
+// ========================================
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-3 $spacing-4;
+  background-color: $color-gray-100;
+  border-bottom: $border-width solid $border-color;
+}
+
+.filter-bar__left {
+  display: flex;
+  align-items: center;
+  gap: $spacing-4;
+}
+
+.filter-bar__right {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+}
+
+.filter-bar__label {
+  font-weight: $font-weight-medium;
+  color: $color-gray-600;
+}
+
+.filter-bar__checkbox,
+.filter-bar__radio {
+  display: flex;
+  align-items: center;
+  gap: $spacing-1;
+  cursor: pointer;
+  
+  input {
+    cursor: pointer;
+  }
+  
+  span {
+    font-size: $font-size-sm;
+    color: $color-gray-700;
+  }
+}
+
+// ========================================
+// ローディング
+// ========================================
+
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: $spacing-8;
+  gap: $spacing-3;
+  
+  p {
+    color: $color-gray-600;
+    font-size: $font-size-sm;
+  }
+}
+
+// ========================================
+// モードコンテナ
+// ========================================
+
+.mode-container {
+  width: 100%;
+  padding: 0 $spacing-4;
+}
+
+// 通常モードコンテナは縦スクロール
+#normal-mode-container {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+// kanbanモードコンテナは画面下まで広げる
+#kanban-mode-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;  // flexbox内でのスクロール対応
+}
+
+// ========================================
+// 通常モード
+// ========================================
+
+.normal-mode {
+  width: 100%;
+}
+
+.normal-mode__date-view,
+.normal-mode__group-view {
+  width: 100%;
+}
+
+.normal-mode__empty {
+  text-align: center;
+  padding: $spacing-8;
+  color: $color-gray-500;
+  font-size: $font-size-lg;
+}
+
+.normal-mode__table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: $color-white;
+  border-radius: $border-radius-base;
+  overflow: hidden;
+  box-shadow: $shadow-sm;
+  margin-bottom: $spacing-4;
+  
+  th, td {
+    padding: $spacing-3 $spacing-4;
+    text-align: left;
+    border-bottom: $border-width solid $border-color;
+  }
+  
+  th {
+    background-color: $color-gray-100;
+    font-weight: $font-weight-medium;
+    color: $color-gray-700;
+    font-size: $font-size-sm;
+  }
+  
+  tbody tr:hover {
+    background-color: $color-gray-50;
+  }
+  
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.normal-mode__task-row--completed {
+  opacity: 0.6;
+  
+  .normal-mode__task-name {
+    text-decoration: line-through;
+  }
+}
+
+.normal-mode__work-date {
+  width: 120px;
+  white-space: nowrap;
+  color: $color-gray-700;
+}
+
+.normal-mode__group-cell {
+  width: 200px;
+}
+
+.normal-mode__group-link {
+  color: $color-primary;
+  text-decoration: none;
+  
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.normal-mode__task-name-cell {
+  min-width: 200px;
+}
+
+.normal-mode__task-name {
+  font-weight: $font-weight-medium;
+  text-decoration: none;
+  cursor: pointer;
+  
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.normal-mode__assignee {
+  width: 120px;
+  color: $color-gray-700;
+}
+
+.normal-mode__status {
+  width: 100px;
+}
+
+.normal-mode__group {
+  margin-bottom: $spacing-6;
+}
+
+.normal-mode__group-header {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+  margin-bottom: $spacing-3;
+  // padding: $spacing-2 0;
+  // border-bottom: 2px solid $color-primary;
+}
+
+.normal-mode__group-header-spacer {
+  flex: 1;
+}
+
+.normal-mode__group-name {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  color: $color-gray-800;
+  text-decoration: none;
+  cursor: pointer;
+  
+  &:hover {
+    color: $color-primary;
+  }
+}
+
+.normal-mode__group-status {
+  font-size: $font-size-sm;
+  color: $color-gray-500;
+}
+
+// ========================================
+// かんばんモード
+// ========================================
+
+.kanban-mode {
+  height: 100%;
+  width: 100%;
+  flex: 1;
+  overflow-x: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;  // flexbox内でのスクロール対応
+}
+
+.kanban-mode__scroll {
+  display: flex;
+  gap: $spacing-2;
+  min-width: max-content;
+  padding-bottom: $spacing-4;
+  flex: 1;
+}
+
+.kanban-mode__column {
+  flex: 0 0 160px;
+  background-color: $color-gray-100;
+  border-radius: $border-radius-lg;
+  padding: $spacing-2;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;  // 親の高さに合わせる
+}
+
+.kanban-mode__column--past {
+  background-color: $color-gray-200;
+}
+
+.kanban-mode__column--today {
+  background-color: rgba($color-primary, 0.1);
+}
+
+.kanban-mode__column--weekend {
+  background-color: rgba($color-warning, 0.1);
+}
+
+.kanban-mode__column-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: $spacing-1;
+  padding: $spacing-2;
+  margin-bottom: $spacing-3;
+  font-weight: $font-weight-medium;
+  text-align: center;
+  color: $color-gray-700;
+  border-bottom: $border-width solid $border-color;
+}
+
+.kanban-mode__column-date {
+  font-size: $font-size-base;
+}
+
+.kanban-mode__column-weekday {
+  font-size: $font-size-sm;
+  color: $color-gray-500;
+}
+
+.kanban-mode__column-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 $spacing-1;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  color: $color-white;
+  background-color: $color-primary;
+  border-radius: $border-radius-full;
+  margin-left: $spacing-2;
+}
+
+.kanban-mode__cards {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-2;
+}
+
+.kanban-mode__card {
+  background-color: $color-white;
+  border-radius: $border-radius-base;
+  padding: $spacing-3;
+  box-shadow: $shadow-sm;
+  border: 2px solid $color-gray-400;
+  cursor: pointer;
+  transition: box-shadow $transition-fast, transform $transition-fast;
+  
+  &:hover {
+    box-shadow: $shadow-md;
+    transform: translateY(-1px);
+  }
+}
+
+.kanban-mode__card-name {
+  font-weight: $font-weight-medium;
+  font-size: $font-size-sm;
+  margin-bottom: $spacing-1;
+  word-break: break-word;
+}
+
+.kanban-mode__card-group {
+  font-size: $font-size-xs;
+  color: $color-gray-600;
+  margin-bottom: $spacing-1;
+  padding-bottom: $spacing-1;
+  border-bottom: 1px solid $border-color;
+}
+
+.kanban-mode__card-assignee {
+  font-size: $font-size-xs;
+  color: $color-gray-500;
+}
+
+// ドラッグ中のカード
+.kanban-mode__card--dragging {
+  opacity: 0.5;
+  transform: rotate(2deg);
+}
+
+// ドロップ対象のカラム
+.kanban-mode__column--drag-over {
+  background-color: rgba($color-primary, 0.15);
+  border: 2px dashed $color-primary;
+}
+
+// ========================================
+// システム設定ダイアログ
+// ========================================
+
+.system-settings {
+  padding: 0;
+}
+
+.system-settings__section {
+  margin-bottom: $spacing-4;
+}
+
+.system-settings__section-title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  margin-bottom: $spacing-3;
+  color: $color-gray-800;
+}
+
+.system-settings__description {
+  font-size: $font-size-sm;
+  color: $color-gray-600;
+  margin-bottom: $spacing-4;
+  line-height: 1.6;
+}
+
+.system-settings__error {
+  color: $color-error;
+  font-size: $font-size-sm;
+  margin-bottom: $spacing-3;
+  padding: $spacing-2;
+  background-color: rgba($color-error, 0.1);
+  border-radius: $border-radius-base;
+}
+
+// ========================================
+// 担当者マスタダイアログ
+// ========================================
+
+.assignee-dialog {
+  padding: 0;
+}
+
+.assignee-dialog__add-form {
+  display: flex;
+  gap: $spacing-2;
+  margin-bottom: $spacing-4;
+  
+  .form-input {
+    flex: 1;
+  }
+}
+
+.assignee-list {
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-base;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.assignee-list__empty {
+  text-align: center;
+  padding: $spacing-6;
+  color: $color-gray-500;
+}
+
+.assignee-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-4;
+  border-bottom: $border-width solid $border-color;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  .form-input {
+    flex: 1;
+    margin-right: $spacing-3;
+  }
+}
+
+.assignee-list__name {
+  font-weight: $font-weight-medium;
+  font-size: $font-size-base;
+}
+
+.assignee-list__actions {
+  display: flex;
+  gap: $spacing-2;
+}
+
+// ========================================
+// タスク編集ダイアログ
+// ========================================
+
+.task-edit-dialog {
+  padding: 0;
+}
+
+.task-edit-form {
+  margin-bottom: $spacing-4;
+}
+
+.task-edit-form__value {
+  color: $color-gray-600;
+  font-size: $font-size-sm;
+}
+
+.task-edit-dialog__delete-section {
+  border-top: $border-width solid $border-color;
+  padding-top: $spacing-4;
+  margin-top: $spacing-4;
+}
+
+// ========================================
+// トグルスイッチ
+// ========================================
+
+.status-toggle-container {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+}
+
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 50px;
+  height: 26px;
+  cursor: pointer;
+}
+
+.toggle-switch__input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  
+  &:checked + .toggle-switch__slider {
+    background-color: $color-success;
+  }
+  
+  &:checked + .toggle-switch__slider::before {
+    transform: translateX(24px);
+  }
+  
+  &:focus + .toggle-switch__slider {
+    box-shadow: 0 0 0 3px rgba($color-success, 0.2);
+  }
+}
+
+.toggle-switch__slider {
+  position: absolute;
+  inset: 0;
+  background-color: $color-gray-300;
+  border-radius: 26px;
+  transition: background-color $transition-fast;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: $color-white;
+    border-radius: 50%;
+    transition: transform $transition-fast;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  }
+}
+
+.status-toggle-label {
+  font-size: $font-size-base;
+  color: $color-gray-600;
+}
+
+.status-toggle-label--completed {
+  color: $color-success;
+  font-weight: $font-weight-medium;
+}
+
+// ========================================
+// タスクセット編集ダイアログ
+// ========================================
+
+.task-set-edit-dialog {
+  padding: 0;
+}
+
+.task-set-edit-form {
+  margin-bottom: $spacing-4;
+}
+
+.task-set-items-section {
+  margin-top: $spacing-4;
+}
+
+.task-set-items-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-3;
+  
+  h4 {
+    margin: 0;
+  }
+}
+
+.task-set-items {
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-base;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.task-set-items__empty {
+  text-align: center;
+  padding: $spacing-4;
+  color: $color-gray-500;
+}
+
+.task-set-item {
+  display: flex;
+  gap: $spacing-2;
+  padding: $spacing-3;
+  border-bottom: $border-width solid $border-color;
+  align-items: center;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  .form-input {
+    flex: 1;
+    min-width: 200px;
+  }
+}
+
+.task-set-item__order-number {
+  width: 30px;
+  text-align: center;
+  font-weight: $font-weight-medium;
+  color: $color-gray-600;
+}
+
+.task-set-item__offset-input {
+  width: 80px !important;
+  min-width: 80px !important;
+  flex: none !important;
+}
+
+// ========================================
+// タスクセット管理ダイアログ
+// ========================================
+
+.task-set-management-dialog {
+  padding: 0;
+}
+
+.task-set-management-header {
+  margin-bottom: $spacing-4;
+}
+
+.task-set-list {
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-base;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.task-set-list__empty {
+  text-align: center;
+  padding: $spacing-4;
+  color: $color-gray-500;
+}
+
+.task-set-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-3;
+  border-bottom: $border-width solid $border-color;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.task-set-list__info {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-1;
+}
+
+.task-set-list__name {
+  font-weight: $font-weight-medium;
+}
+
+.task-set-list__description {
+  font-size: $font-size-sm;
+  color: $color-gray-500;
+}
+
+.task-set-list__actions {
+  display: flex;
+  gap: $spacing-2;
+}
+
+// ========================================
+// タスクグループ作成/編集ダイアログ
+// ========================================
+
+.task-group-create-dialog,
+.task-group-edit-dialog {
+  padding: 0;
+}
+
+.tasks-section {
+  margin-top: $spacing-4;
+}
+
+.tasks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-3;
+  
+  h4 {
+    margin: 0;
+  }
+}
+
+.tasks-container {
+  border: $border-width solid $border-color;
+  border-radius: $border-radius-base;
+}
+
+// タスクグループ編集ダイアログ用（スクロール可能）
+.task-group-edit-dialog .tasks-container {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.tasks-empty {
+  text-align: center;
+  padding: $spacing-4;
+  color: $color-gray-500;
+}
+
+.tasks-add-button-container {
+  margin-top: $spacing-3;
+  text-align: left;
+}
+
+.task-row {
+  display: grid;
+  grid-template-columns: 30px 1fr 120px 100px 40px auto;
+  gap: $spacing-3;
+  padding: $spacing-3 $spacing-4;
+  border-bottom: $border-width solid $border-color;
+  align-items: center;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.task-row--create {
+  display: flex;
+  gap: $spacing-2;
+  padding: $spacing-3;
+  align-items: center;
+  
+  .form-input:first-of-type {
+    flex: 1;
+    min-width: 200px;
+  }
+  
+  .form-input[type="date"] {
+    width: 150px;
+  }
+  
+  .form-select {
+    width: 120px;
+  }
+}
+
+.task-row--editing,
+.task-row--new {
+  // 編集モードはステータス列がなく、色選択はColorPickerで担当者の右に表示
+  grid-template-columns: 1fr 130px 100px 40px auto;
+  background-color: $color-gray-50;
+}
+
+.task-row__status {
+  width: 30px;
+  text-align: center;
+  color: $color-success;
+  font-weight: $font-weight-bold;
+}
+
+.task-row__name,
+.task-row__description,
+.task-row__date,
+.task-row__assignee {
+  .form-input,
+  .form-select {
+    width: 100%;
+  }
+}
+
+.task-row__color {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  
+  .color-picker__options {
+    flex-wrap: wrap;
+    max-width: 120px;
+  }
+  
+  .color-picker__option {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.task-row__color-indicator {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border-radius: $border-radius-base;
+  border: 2px solid $color-gray-300;
+}
+
+.task-row__actions {
+  display: flex;
+  gap: $spacing-2;
+  justify-content: flex-end;
+  min-width: 160px;
+}
+
+.task-set-section {
+  margin-top: $spacing-4;
+  padding-top: $spacing-4;
+  border-top: $border-width solid $border-color;
+  
+  h4 {
+    margin-bottom: $spacing-3;
+  }
+}
+
+.task-set-section__row {
+  display: flex;
+  gap: $spacing-3;
+  align-items: flex-end;
+  
+  .form-group {
+    margin-bottom: 0;
+  }
+}
+
+.delete-section {
+  margin-top: $spacing-4;
+  padding-top: $spacing-4;
+  border-top: $border-width solid $border-color;
+  text-align: center;
+}
+
+.group-name-row {
+  display: flex;
+  gap: $spacing-2;
+  align-items: center;
+}
+
+// ========================================
+// ボタンブロック
+// ========================================
+
+.btn--block {
+  display: block;
+  width: 100%;
+}
+
+.btn--icon {
+  padding: $spacing-1;
+  min-width: 28px;
+  height: 28px;
+}

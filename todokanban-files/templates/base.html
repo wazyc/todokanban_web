@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="app-root" content="{{ config.get('APP_ROOT', 'todokanban').strip('/') }}">
+    <title>{% block title %}TODO Kanban{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block head %}{% endblock %}
+    <style>
+        /* 基本スタイル（外部CSSが読み込めない場合のフォールバック） */
+        :root {
+            --primary-color: #5B9BD5;
+            --primary-hover: #4A8AC4;
+            --error-color: #D9534F;
+            --success-color: #5CB85C;
+            --bg-color: #F5F5F5;
+            --card-bg: #FFFFFF;
+            --text-color: #333333;
+            --text-muted: #666666;
+            --border-color: #DDDDDD;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(91, 155, 213, 0.2);
+        }
+        
+        .alert {
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        
+        .alert-error {
+            background-color: #FEE;
+            border: 1px solid var(--error-color);
+            color: var(--error-color);
+        }
+        
+        .alert-success {
+            background-color: #EFE;
+            border: 1px solid var(--success-color);
+            color: var(--success-color);
+        }
+    </style>
+</head>
+<body>
+    {% block content %}{% endblock %}
+    
+    <!-- URL設定（Flaskのurl_forを使用してAPP_ROOTを考慮したURLを生成） -->
+    <script>
+        (function() {
+            var appRoot = '{{ config.get("APP_ROOT", "todokanban").strip("/") }}';
+            
+            window.URLS = {
+                // 認証関連
+                login: '/' + appRoot + '/login',
+                logout: '/' + appRoot + '/api/auth/logout',
+                
+                // ページ遷移用URL
+                main: '/' + appRoot + '/',
+                admin: '/' + appRoot + '/admin',
+                
+                // API関連（ベースパス）
+                apiBase: '/' + appRoot + '/api',
+            };
+            
+            // APP_ROOT値を取得するヘルパー関数
+            window.getAppRoot = function() {
+                return appRoot;
+            };
+        })();
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

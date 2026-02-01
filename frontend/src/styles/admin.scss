@@ -1,0 +1,84 @@
+/**
+ * TODO Kanban Web 管理画面スタイル
+ */
+
+@import 'base';
+@import 'components';
+
+// ========================================
+// 管理画面固有スタイル
+// ========================================
+
+.admin-container {
+  max-width: $breakpoint-lg;
+  margin: 0 auto;
+  padding: $spacing-6;
+}
+
+.admin-header {
+  margin-bottom: $spacing-6;
+}
+
+.admin-header__title {
+  font-size: $font-size-2xl;
+  color: $color-gray-900;
+}
+
+// ユーザー一覧
+.user-list {
+  background-color: $color-white;
+  border-radius: $border-radius-base;
+  box-shadow: $shadow-base;
+  overflow: hidden;
+}
+
+.user-list__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-4;
+  background-color: $color-gray-100;
+  border-bottom: $border-width solid $border-color;
+}
+
+.user-list__title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-medium;
+}
+
+.user-list__content {
+  padding: $spacing-4;
+}
+
+// ユーザー行
+.user-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-3;
+  border-bottom: $border-width solid $color-gray-200;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.user-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-1;
+}
+
+.user-row__username {
+  font-weight: $font-weight-medium;
+}
+
+.user-row__role {
+  font-size: $font-size-sm;
+  color: $color-gray-600;
+}
+
+.user-row__actions {
+  display: flex;
+  gap: $spacing-2;
+}

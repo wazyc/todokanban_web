@@ -1,0 +1,56 @@
+/**
+ * TODO Kanban Web メイン画面スタイル
+ */
+
+@import 'base';
+@import 'components';
+
+// ========================================
+// メイン画面固有スタイル
+// ========================================
+
+.main-container {
+  max-width: $breakpoint-xl;
+  margin: 0 auto;
+  padding: $spacing-4;
+}
+
+// ヘッダー
+.main-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: $spacing-4;
+  background-color: $color-white;
+  border-bottom: $border-width solid $border-color;
+  box-shadow: $shadow-sm;
+}
+
+.main-header__title {
+  font-size: $font-size-xl;
+  color: $color-gray-900;
+}
+
+// フィルターバー
+.filter-bar {
+  display: flex;
+  gap: $spacing-4;
+  padding: $spacing-4;
+  background-color: $color-white;
+  border-radius: $border-radius-base;
+  margin-bottom: $spacing-4;
+}
+
+// モード切り替え
+.mode-switch {
+  display: flex;
+  gap: $spacing-2;
+}
+
+// コンテンツエリア
+.content-area {
+  background-color: $color-white;
+  border-radius: $border-radius-base;
+  box-shadow: $shadow-base;
+  min-height: 500px;
+}

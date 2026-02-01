@@ -1,0 +1,276 @@
+"""
+TODO Kanban Web Flaskアプリケーション
+
+タスクをグループ単位で管理するWebアプリケーションのバックエンド。
+"""
+
+import os
+import logging
+from logging.handlers import RotatingFileHandler
+from flask import Flask, jsonify
+
+
+def create_app(test_config=None):
+    """
+    Flaskアプリケーションファクトリ
+
+    Args:
+        test_config: テスト用の設定辞書。Noneの場合は環境変数から設定を読み込む
+
+    Returns:
+        Flask: 設定済みのFlaskアプリケーション
+    """
+    # アプリケーションインスタンスの作成
+    app = Flask(
+        __name__,
+        static_folder='../static',
+        template_folder='../templates'
+    )
+
+    # 設定の読み込み
+    _configure_app(app, test_config)
+
+    # ロギングの設定
+    _configure_logging(app)
+
+    # データベースの初期化（DBファイルが無い場合は自動作成）
+    _initialize_database(app)
+
+    # ルートの登録
+    _register_routes(app)
+
+    # エラーハンドラーの登録
+    _register_error_handlers(app)
+
+    app.logger.info('TODO Kanban Web アプリケーションが起動しました')
+
+    return app
+
+
+def _configure_app(app: Flask, test_config=None):
+    """
+    アプリケーション設定を行う
+
+    Args:
+        app: Flaskアプリケーション
+        test_config: テスト用の設定辞書
+    """
+    # デフォルト設定
+    app.config.from_mapping(
+        SECRET_KEY=os.environ.get('SECRET_KEY', 'dev-secret-key'),
+        DATABASE_PATH=os.environ.get('DATABASE_PATH', '/app/db/todokanban.db'),
+        APP_ROOT=os.environ.get('APP_ROOT', 'todokanban'),
+        LOG_DIR=os.environ.get('LOG_DIR', '/app/logs'),
+        LOG_LEVEL=os.environ.get('LOG_LEVEL', 'DEBUG'),
+        # セッション設定
+        SESSION_TYPE='filesystem',
+        SESSION_PERMANENT=False,
+        SESSION_COOKIE_SAMESITE='Lax',
+        SESSION_COOKIE_HTTPONLY=True,
+    )
+
+    # テスト設定のオーバーライド
+    if test_config is not None:
+        app.config.update(test_config)
+
+
+def _configure_logging(app: Flask):
+    """
+    ロギング設定を行う
+
+    Args:
+        app: Flaskアプリケーション
+    """
+    log_level_str = app.config.get('LOG_LEVEL', 'DEBUG')
+    log_level = getattr(logging, log_level_str.upper(), logging.DEBUG)
+    log_dir = app.config.get('LOG_DIR', '/app/logs')
+
+    # ログディレクトリの作成
+    os.makedirs(log_dir, exist_ok=True)
+
+    # ログフォーマット
+    formatter = logging.Formatter(
+        '[%(asctime)s] %(levelname)s in %(module)s: %(message)s'
+    )
+
+    # ファイルハンドラー（ローテーション付き）
+    log_file = os.path.join(log_dir, 'app.log')
+    file_handler = RotatingFileHandler(
+        log_file,
+        maxBytes=10 * 1024 * 1024,  # 10MB
+        backupCount=5
+    )
+    file_handler.setFormatter(formatter)
+    file_handler.setLevel(log_level)
+
+    # コンソールハンドラー
+    console_handler = logging.StreamHandler()
+    console_handler.setFormatter(formatter)
+    console_handler.setLevel(log_level)
+
+    # アプリケーションロガーに追加
+    app.logger.addHandler(file_handler)
+    app.logger.addHandler(console_handler)
+    app.logger.setLevel(log_level)
+
+
+def _initialize_database(app: Flask):
+    """
+    データベースを初期化する
+
+    DBファイルが存在しない場合、または未初期化の場合は自動的に初期化を行う。
+    テスト環境（TESTING=True）では、テスト側で初期化を制御するためスキップする。
+
+    Args:
+        app: Flaskアプリケーション
+    """
+    # テスト環境では初期化をスキップ（テスト側で制御）
+    if app.config.get('TESTING'):
+        return
+
+    from app.database.connection import DatabaseConnection
+    from app.database.init_db import ensure_database_initialized
+
+    db_path = app.config.get('DATABASE_PATH')
+    if not db_path:
+        app.logger.warning('DATABASE_PATHが設定されていません')
+        return
+
+    try:
+        db = DatabaseConnection(db_path)
+        ensure_database_initialized(db)
+        app.logger.info(f'データベース初期化確認完了: {db_path}')
+    except Exception as e:
+        app.logger.error(f'データベース初期化エラー: {e}')
+        raise
+
+
+def _register_routes(app: Flask):
+    """
+    ルートを登録する
+
+    Args:
+        app: Flaskアプリケーション
+    """
+    from app.utils.decorators import login_required, admin_required
+    from app.routes.auth import create_auth_blueprint
+    from app.routes.pages import create_pages_blueprint
+    from app.routes.task_groups import create_task_groups_blueprint
+    from app.routes.tasks import create_tasks_blueprint
+    from app.routes.assignees import create_assignees_blueprint
+    from app.routes.task_sets import create_task_sets_blueprint
+    from app.routes.system import create_system_blueprint
+    from app.routes.admin import create_admin_blueprint
+
+    app_root = app.config.get('APP_ROOT', 'todokanban')
+
+    # 認証APIを登録
+    auth_bp = create_auth_blueprint(app_root)
+    app.register_blueprint(auth_bp)
+
+    # ページ表示ルートを登録
+    pages_bp = create_pages_blueprint(app_root)
+    app.register_blueprint(pages_bp)
+
+    # タスクグループAPIを登録
+    task_groups_bp = create_task_groups_blueprint(app_root)
+    app.register_blueprint(task_groups_bp)
+
+    # タスクAPIを登録
+    tasks_bp = create_tasks_blueprint(app_root)
+    app.register_blueprint(tasks_bp)
+
+    # 担当者マスタAPIを登録
+    assignees_bp = create_assignees_blueprint(app_root)
+    app.register_blueprint(assignees_bp)
+
+    # タスクセットAPIを登録
+    task_sets_bp = create_task_sets_blueprint(app_root)
+    app.register_blueprint(task_sets_bp)
+
+    # システム設定APIを登録
+    system_bp = create_system_blueprint(app_root)
+    app.register_blueprint(system_bp)
+
+    # 管理者APIを登録
+    admin_bp = create_admin_blueprint(app_root)
+    app.register_blueprint(admin_bp)
+
+    # ヘルスチェックエンドポイント
+    @app.route(f'/{app_root}/api/health')
+    def health_check():
+        """
+        ヘルスチェック用エンドポイント
+
+        Returns:
+            JSON: ステータスとバージョン情報
+        """
+        return jsonify({
+            'success': True,
+            'data': {
+                'status': 'healthy',
+                'version': '1.0.0'
+            }
+        })
+
+    # テスト用エンドポイント（テスト環境でのみ使用）
+    if app.config.get('TESTING'):
+        @app.route(f'/{app_root}/api/protected-test')
+        @login_required
+        def protected_test():
+            """認証テスト用エンドポイント"""
+            return jsonify({
+                'success': True,
+                'data': {'message': 'authenticated'}
+            })
+
+        @app.route(f'/{app_root}/api/admin-test')
+        @admin_required
+        def admin_test():
+            """管理者認証テスト用エンドポイント"""
+            return jsonify({
+                'success': True,
+                'data': {'message': 'admin authenticated'}
+            })
+
+
+def _register_error_handlers(app: Flask):
+    """
+    エラーハンドラーを登録する
+
+    Args:
+        app: Flaskアプリケーション
+    """
+    from app.utils.exceptions import register_error_handlers as register_app_exceptions
+
+    # アプリケーション例外のハンドラを登録
+    register_app_exceptions(app)
+
+    @app.errorhandler(404)
+    def not_found(error):
+        """404エラーハンドラー"""
+        return jsonify({
+            'success': False,
+            'error': {
+                'code': 'NOT_FOUND',
+                'message': 'リソースが見つかりません'
+            }
+        }), 404
+
+    @app.errorhandler(500)
+    def internal_error(error):
+        """500エラーハンドラー"""
+        app.logger.error(f'内部エラー: {error}')
+        return jsonify({
+            'success': False,
+            'error': {
+                'code': 'SERVER_ERROR',
+                'message': '予期しないエラーが発生しました'
+            }
+        }), 500
+
+
+# アプリケーションの作成（FLASKコマンド用）
+# テスト実行時はこのグローバルインスタンスを作成しない
+if os.environ.get('FLASK_SKIP_GLOBAL_APP', '').lower() != 'true':
+    application = create_app()

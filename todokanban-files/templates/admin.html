@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}ユーザー管理 - TODO Kanban{% endblock %}
+
+{% block head %}
+<style>
+    /* 管理画面スタイル */
+    .admin-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .admin-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .admin-header h1 {
+        font-size: 24px;
+        color: var(--text-color);
+        margin: 0;
+    }
+    
+    .header-actions {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background-color: #5a6268;
+    }
+    
+    .btn-danger {
+        background-color: var(--error-color);
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        background-color: #c9302c;
+    }
+    
+    .btn-small {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+    
+    /* カードスタイル */
+    .card {
+        background-color: var(--card-bg);
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        padding: 25px;
+        margin-bottom: 25px;
+    }
+    
+    .card-header {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--text-color);
+        margin-bottom: 20px;
+    }
+    
+    /* フォームスタイル */
+    .form-row {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 15px;
+        align-items: flex-end;
+    }
+    
+    .form-row .form-group {
+        flex: 1;
+        margin-bottom: 0;
+    }
+    
+    .form-row .btn {
+        height: 40px;
+    }
+    
+    /* テーブルスタイル */
+    .user-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .user-table th,
+    .user-table td {
+        padding: 12px 15px;
+        text-align: left;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .user-table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        color: var(--text-color);
+    }
+    
+    .user-table tr:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .user-table .actions {
+        text-align: right;
+        white-space: nowrap;
+    }
+    
+    .user-table .actions .btn {
+        margin-left: 8px;
+    }
+    
+    .role-badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    
+    .role-admin {
+        background-color: #e7f3ff;
+        color: #0066cc;
+    }
+    
+    .role-user {
+        background-color: #e8f5e9;
+        color: #2e7d32;
+    }
+    
+    /* メッセージスタイル */
+    .message {
+        padding: 12px 16px;
+        border-radius: 4px;
+        margin-bottom: 20px;
+        display: none;
+    }
+    
+    .message.show {
+        display: block;
+    }
+    
+    .message-success {
+        background-color: #d4edda;
+        border: 1px solid #c3e6cb;
+        color: #155724;
+    }
+    
+    .message-error {
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+    }
+    
+    /* モーダルスタイル */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        display: none;
+    }
+    
+    .modal-overlay.show {
+        display: flex;
+    }
+    
+    .modal {
+        background-color: var(--card-bg);
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        padding: 25px;
+        width: 100%;
+        max-width: 400px;
+    }
+    
+    .modal-header {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+    
+    .modal-body {
+        margin-bottom: 20px;
+    }
+    
+    .modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+    
+    /* 空状態 */
+    .empty-message {
+        text-align: center;
+        color: var(--text-muted);
+        padding: 30px;
+    }
+    
+    /* ローディング */
+    .loading {
+        opacity: 0.7;
+        pointer-events: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <!-- ヘッダー -->
+    <div class="admin-header">
+        <h1>ユーザー管理</h1>
+        <div class="header-actions">
+            <button id="logout-btn" class="btn btn-secondary">ログアウト</button>
+        </div>
+    </div>
+    
+    <!-- メッセージ表示 -->
+    <div id="success-message" class="message message-success">
+        <span id="success-text"></span>
+    </div>
+    <div id="error-message" class="message message-error">
+        <span id="error-text"></span>
+    </div>
+    
+    <!-- ユーザー追加フォーム -->
+    <div class="card">
+        <div class="card-header">新規ユーザー追加</div>
+        <form id="add-user-form">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="new-login-id">ログインID</label>
+                    <input type="text" id="new-login-id" required placeholder="ログインID">
+                </div>
+                <div class="form-group">
+                    <label for="new-display-name">表示名</label>
+                    <input type="text" id="new-display-name" required placeholder="表示名">
+                </div>
+                <div class="form-group">
+                    <label for="new-password">パスワード</label>
+                    <input type="password" id="new-password" required placeholder="パスワード">
+                </div>
+                <button type="submit" class="btn btn-primary">追加</button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- ユーザー一覧 -->
+    <div class="card">
+        <div class="card-header">ユーザー一覧</div>
+        <div id="users-list">
+            <table class="user-table">
+                <thead>
+                    <tr>
+                        <th>ログインID</th>
+                        <th>表示名</th>
+                        <th>ロール</th>
+                        <th>作成日時</th>
+                        <th class="actions">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="users-tbody">
+                    <!-- JavaScriptで動的に生成 -->
+                </tbody>
+            </table>
+            <div id="empty-message" class="empty-message" style="display: none;">
+                ユーザーが登録されていません
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- パスワード変更モーダル -->
+<div id="password-modal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">パスワード変更</div>
+        <div class="modal-body">
+            <p id="password-modal-user"></p>
+            <div class="form-group">
+                <label for="modal-new-password">新しいパスワード</label>
+                <input type="password" id="modal-new-password" required placeholder="新しいパスワード">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="password-modal-cancel">キャンセル</button>
+            <button type="button" class="btn btn-primary" id="password-modal-submit">変更</button>
+        </div>
+    </div>
+</div>
+
+<!-- 削除確認モーダル -->
+<div id="delete-modal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">ユーザー削除の確認</div>
+        <div class="modal-body">
+            <p id="delete-modal-user"></p>
+            <p style="color: var(--error-color);">この操作は取り消せません。本当に削除しますか？</p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="delete-modal-cancel">キャンセル</button>
+            <button type="button" class="btn btn-danger" id="delete-modal-submit">削除</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.APP_ROOT = '{{ app_root }}';
+    window.API_BASE = '/' + window.APP_ROOT + '/api/admin';
+</script>
+<script src="{{ url_for('static', filename='js/admin.bundle.js') }}"></script>
+{% endblock %}

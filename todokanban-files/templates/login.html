@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}ログイン - TODO Kanban{% endblock %}
+
+{% block head %}
+<style>
+    .login-container {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    
+    .login-card {
+        background-color: var(--card-bg);
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        padding: 40px;
+        width: 100%;
+        max-width: 400px;
+    }
+    
+    .login-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    
+    .login-header h1 {
+        font-size: 24px;
+        color: var(--text-color);
+        margin-bottom: 8px;
+    }
+    
+    .login-header p {
+        color: var(--text-muted);
+        font-size: 14px;
+    }
+    
+    .login-form .btn {
+        width: 100%;
+        padding: 12px;
+        font-size: 16px;
+    }
+    
+    .error-message {
+        display: none;
+    }
+    
+    .error-message.show {
+        display: block;
+    }
+    
+    .loading {
+        opacity: 0.7;
+        pointer-events: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <h1>TODO Kanban</h1>
+            <p>タスク管理システム</p>
+        </div>
+        
+        <div id="error-message" class="alert alert-error error-message">
+            <span id="error-text"></span>
+        </div>
+        
+        <form id="login-form" class="login-form">
+            <div class="form-group">
+                <label for="login_id">ログインID</label>
+                <input 
+                    type="text" 
+                    id="login_id" 
+                    name="login_id" 
+                    required 
+                    autocomplete="username"
+                    placeholder="ログインIDを入力"
+                >
+            </div>
+            
+            <div class="form-group">
+                <label for="password">パスワード</label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    name="password" 
+                    required 
+                    autocomplete="current-password"
+                    placeholder="パスワードを入力"
+                >
+            </div>
+            
+            <button type="submit" class="btn btn-primary" id="submit-btn">
+                ログイン
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function() {
+        'use strict';
+        
+        const APP_ROOT = '{{ app_root }}';
+        const form = document.getElementById('login-form');
+        const errorMessage = document.getElementById('error-message');
+        const errorText = document.getElementById('error-text');
+        const submitBtn = document.getElementById('submit-btn');
+        
+        /**
+         * エラーメッセージを表示
+         * @param {string} message - エラーメッセージ
+         */
+        function showError(message) {
+            errorText.textContent = message;
+            errorMessage.classList.add('show');
+        }
+        
+        /**
+         * エラーメッセージを非表示
+         */
+        function hideError() {
+            errorMessage.classList.remove('show');
+        }
+        
+        /**
+         * ローディング状態を設定
+         * @param {boolean} loading - ローディング中かどうか
+         */
+        function setLoading(loading) {
+            if (loading) {
+                form.classList.add('loading');
+                submitBtn.textContent = 'ログイン中...';
+                submitBtn.disabled = true;
+            } else {
+                form.classList.remove('loading');
+                submitBtn.textContent = 'ログイン';
+                submitBtn.disabled = false;
+            }
+        }
+        
+        /**
+         * ログイン処理
+         * @param {Event} e - フォーム送信イベント
+         */
+        async function handleLogin(e) {
+            e.preventDefault();
+            hideError();
+            
+            const loginId = document.getElementById('login_id').value.trim();
+            const password = document.getElementById('password').value;
+            
+            if (!loginId || !password) {
+                showError('ログインIDとパスワードを入力してください');
+                return;
+            }
+            
+            setLoading(true);
+            
+            try {
+                const response = await fetch(`/${APP_ROOT}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        login_id: loginId,
+                        password: password
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // ログイン成功、ロールに応じた画面にリダイレクト
+                    const role = data.data?.role || 'user';
+                    if (role === 'admin') {
+                        window.location.href = `/${APP_ROOT}/admin`;
+                    } else {
+                        window.location.href = `/${APP_ROOT}/`;
+                    }
+                } else {
+                    // エラーメッセージを表示
+                    showError(data.error?.message || 'ログインに失敗しました');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showError('通信エラーが発生しました。しばらく待ってから再試行してください。');
+            } finally {
+                setLoading(false);
+            }
+        }
+        
+        // フォーム送信イベントをバインド
+        form.addEventListener('submit', handleLogin);
+        
+        // 入力時にエラーを非表示
+        document.getElementById('login_id').addEventListener('input', hideError);
+        document.getElementById('password').addEventListener('input', hideError);
+    })();
+</script>
+{% endblock %}

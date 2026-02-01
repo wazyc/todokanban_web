@@ -1,0 +1,38 @@
+# TODO Kanban Web Docker Compose設定
+#
+# 使用方法:
+#   開発環境: docker compose up
+#   本番環境: FLASK_ENV=production FLASK_DEBUG=0 LOG_LEVEL=INFO SECRET_KEY=<強固な秘密鍵> docker compose up -d
+
+services:
+  # Flaskバックエンドサーバー（フロントエンド配信も兼ねる）
+  backend:
+    build:
+      context: ./todokanban-files
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-8080}:5000"
+    volumes:
+      # データベース永続化
+      - ./db:/app/db
+      # ログ永続化
+      - ./logs:/app/logs
+      # ソースコードマウント
+      - ./todokanban-files/app:/app/app
+      - ./todokanban-files/templates:/app/templates
+      - ./todokanban-files/static:/app/static
+    environment:
+      - FLASK_ENV=${FLASK_ENV:-development}
+      - FLASK_DEBUG=${FLASK_DEBUG:-1}
+      - APP_ROOT=${APP_ROOT:-todokanban}
+      - DATABASE_PATH=${DATABASE_PATH:-/app/db/todokanban.db}
+      - LOG_DIR=${LOG_DIR:-/app/logs}
+      - LOG_LEVEL=${LOG_LEVEL:-DEBUG}
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-key-change-in-production}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/${APP_ROOT:-todokanban}/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
