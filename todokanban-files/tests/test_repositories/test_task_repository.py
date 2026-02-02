@@ -377,6 +377,47 @@ class TestTaskRepositoryComplete:
         assert task['status'] == 'pending'
         assert task['completed_date'] is None
 
+    def test_update_completed_date(self, task_repository, test_user, test_group):
+        """完了日を更新できる"""
+        task_id = task_repository.create_task(
+            user_id=test_user['user_id'],
+            group_id=test_group['group_id'],
+            task_name='テストタスク',
+            work_date='2026-01-15'
+        )
+        task_repository.complete_task(task_id, test_user['user_id'], '2026-01-16')
+
+        # 完了日を変更
+        result = task_repository.update_completed_date(
+            task_id, test_user['user_id'], '2026-01-20'
+        )
+
+        assert result is True
+
+        task = task_repository.find_by_id(task_id)
+        assert task['completed_date'] == '2026-01-20'
+
+    def test_update_completed_date_only_for_completed_tasks(
+        self, task_repository, test_user, test_group
+    ):
+        """未完了タスクの完了日は更新できない"""
+        task_id = task_repository.create_task(
+            user_id=test_user['user_id'],
+            group_id=test_group['group_id'],
+            task_name='テストタスク',
+            work_date='2026-01-15'
+        )
+
+        # 未完了状態で完了日を更新しようとする
+        result = task_repository.update_completed_date(
+            task_id, test_user['user_id'], '2026-01-20'
+        )
+
+        assert result is False
+
+        task = task_repository.find_by_id(task_id)
+        assert task['completed_date'] is None
+
 
 class TestTaskRepositoryDelete:
     """タスク削除のテスト"""

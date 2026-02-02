@@ -263,11 +263,21 @@ def create_tasks_blueprint(app_root: str) -> Blueprint:
 
         # ステータスの更新
         new_status = data.get('status')
+        completed_date = data.get('completedDate')
+        
         if new_status:
             if new_status == 'completed' and existing['status'] != 'completed':
-                repo.complete_task(task_id, user_id)
+                # 完了日が指定されている場合はそれを使用、なければ自動設定
+                if completed_date:
+                    repo.complete_task(task_id, user_id, completed_date)
+                else:
+                    repo.complete_task(task_id, user_id)
             elif new_status == 'pending' and existing['status'] != 'pending':
                 repo.uncomplete_task(task_id, user_id)
+            elif new_status == 'completed' and existing['status'] == 'completed':
+                # 既に完了状態の場合、完了日のみを更新
+                if completed_date:
+                    repo.update_completed_date(task_id, user_id, completed_date)
 
         return success_response({'message': 'タスクを更新しました'})
 

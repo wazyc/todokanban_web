@@ -61,7 +61,7 @@ def auth_client(client, app):
     """認証済みクライアントを作成"""
     app_root = app.config.get('APP_ROOT')
     client.post(
-        f'/{app_root}/auth/login',
+        f'/{app_root}/api/auth/login',
         json={'login_id': 'testuser', 'password': 'password123'}
     )
     return client

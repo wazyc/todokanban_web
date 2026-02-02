@@ -280,6 +280,18 @@ export class TaskSetEditDialog {
     });
     itemEl.appendChild(nameInput);
 
+    // 説明
+    const descInput = document.createElement('input');
+    descInput.type = 'text';
+    descInput.className = 'form-input form-input--desc';
+    descInput.value = item.description;
+    descInput.placeholder = '説明';
+    descInput.dataset.testid = `item-desc-${index}`;
+    descInput.addEventListener('input', (e) => {
+      this.items[index].description = (e.target as HTMLInputElement).value;
+    });
+    itemEl.appendChild(descInput);
+
     // 日数オフセット
     const offsetInput = document.createElement('input');
     offsetInput.type = 'number';

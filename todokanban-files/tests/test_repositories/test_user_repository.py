@@ -287,3 +287,71 @@ class TestPasswordHashing:
 
         # 同じパスワードでも異なるハッシュ（ソルトが異なるため）
         assert user1['password_hash'] != user2['password_hash']
+
+
+class TestUpdateLastAccess:
+    """最終利用日時更新のテスト"""
+
+    def test_update_last_access_successfully(self, user_repository):
+        """最終利用日時を正常に更新できる"""
+        # ユーザーを作成
+        user_id = user_repository.create_user(
+            login_id='accesstest',
+            display_name='アクセステスト',
+            password='password',
+            role='user'
+        )
+
+        # 最終利用日時を更新
+        result = user_repository.update_last_access(user_id)
+        assert result is True
+
+        # 更新されたことを確認
+        user = user_repository.find_by_id(user_id)
+        assert user is not None
+        assert user['last_access_at'] is not None
+
+    def test_update_last_access_for_non_existing_user(self, user_repository):
+        """存在しないユーザーの最終利用日時更新は失敗する"""
+        result = user_repository.update_last_access(9999)
+        assert result is False
+
+    def test_last_access_at_is_null_by_default(self, user_repository):
+        """新規ユーザーの最終利用日時はNullである"""
+        user_id = user_repository.create_user(
+            login_id='newuser',
+            display_name='新規ユーザー',
+            password='password',
+            role='user'
+        )
+
+        user = user_repository.find_by_id(user_id)
+        assert user is not None
+        assert user['last_access_at'] is None
+
+    def test_last_access_at_updates_on_each_call(self, user_repository):
+        """update_last_access()を呼ぶたびに日時が更新される"""
+        import time
+
+        user_id = user_repository.create_user(
+            login_id='multitest',
+            display_name='複数回更新テスト',
+            password='password',
+            role='user'
+        )
+
+        # 1回目の更新
+        user_repository.update_last_access(user_id)
+        user1 = user_repository.find_by_id(user_id)
+        first_access = user1['last_access_at']
+
+        # 少し待つ
+        time.sleep(1)
+
+        # 2回目の更新
+        user_repository.update_last_access(user_id)
+        user2 = user_repository.find_by_id(user_id)
+        second_access = user2['last_access_at']
+
+        # 2回目の方が新しい日時になっている
+        assert second_access > first_access

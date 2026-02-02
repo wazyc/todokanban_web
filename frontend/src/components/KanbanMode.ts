@@ -166,6 +166,11 @@ export class KanbanMode {
     card.dataset.taskId = String(task.taskId);
     card.style.borderColor = task.color;
 
+    // descriptionがある場合はツールチップ設定
+    if (task.description) {
+      card.title = task.description;
+    }
+
     // ドラッグ可能に設定
     card.draggable = true;
 

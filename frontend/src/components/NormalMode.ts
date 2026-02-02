@@ -6,6 +6,7 @@
  */
 
 import { Task, TaskGroup, FilterSettings, GroupedTasks } from '../types';
+import { formatDate, getWeekday } from '../utils/dateUtils';
 
 /**
  * 通常モードのオプション
@@ -17,31 +18,6 @@ export interface NormalModeOptions {
   onGroupClick: (group: TaskGroup) => void;
   /** グループ削除時のコールバック（オプション） */
   onGroupDelete?: (group: TaskGroup) => void;
-}
-
-/**
- * 日付をフォーマット
- *
- * @param dateStr - 日付文字列（YYYY-MM-DD形式）
- * @returns フォーマット済み日付（MM/DD形式）
- */
-function formatDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${month}/${day}`;
-}
-
-/**
- * 曜日を取得
- *
- * @param dateStr - 日付文字列（YYYY-MM-DD形式）
- * @returns 曜日文字列
- */
-function getWeekday(dateStr: string): string {
-  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
-  const date = new Date(dateStr);
-  return weekdays[date.getDay()];
 }
 
 /**
@@ -192,6 +168,12 @@ export class NormalMode {
     taskNameCell.appendChild(taskNameLink);
     row.appendChild(taskNameCell);
 
+    // 説明列
+    const descCell = document.createElement('td');
+    descCell.className = 'normal-mode__description';
+    descCell.textContent = task.description || '';
+    row.appendChild(descCell);
+
     // 担当者列
     const assigneeCell = document.createElement('td');
     assigneeCell.className = 'normal-mode__assignee';
@@ -203,7 +185,14 @@ export class NormalMode {
     statusCell.className = 'normal-mode__status';
     const statusBadge = document.createElement('span');
     statusBadge.className = `badge badge--${task.status === 'completed' ? 'completed' : 'pending'}`;
-    statusBadge.textContent = task.status === 'completed' ? '完了' : '未実施';
+    
+    // 完了の場合は完了日も表示
+    if (task.status === 'completed' && task.completedDate) {
+      statusBadge.textContent = `完了 ${task.completedDate}`;
+    } else {
+      statusBadge.textContent = task.status === 'completed' ? '完了' : '未実施';
+    }
+    
     statusCell.appendChild(statusBadge);
     row.appendChild(statusCell);
 
@@ -224,7 +213,7 @@ export class NormalMode {
     if (showGroup) {
       headers.push('グループ');
     }
-    headers.push('タスク名', '担当者', '状態');
+    headers.push('タスク名', '説明', '担当者', '状態');
 
     for (const header of headers) {
       const th = document.createElement('th');

@@ -129,6 +129,30 @@ class UserRepository(BaseRepository):
         # password_hashを除く
         return [self._remove_password_hash(user) for user in users]
 
+    def update_last_access(self, user_id: int) -> bool:
+        """
+        最終利用日時を更新（日本時間）
+
+        Args:
+            user_id: ユーザーID
+
+        Returns:
+            更新成功時はTrue
+        """
+        from datetime import datetime
+        
+        # 日本時間の現在時刻を取得（Dockerコンテナのタイムゾーンが日本時間に設定されている）
+        now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        
+        query = f"""
+            UPDATE {self.table_name}
+            SET last_access_at = ?
+            WHERE {self.primary_key} = ?
+        """
+        with self.db.get_connection() as conn:
+            cursor = conn.execute(query, (now, user_id))
+            return cursor.rowcount > 0
+
     def _hash_password(self, password: str) -> str:
         """
         パスワードをbcryptでハッシュ化

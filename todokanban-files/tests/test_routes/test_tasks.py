@@ -69,7 +69,7 @@ def client(app):
 @pytest.fixture
 def logged_in_client(client):
     """ログイン済みテスト用HTTPクライアント"""
-    client.post('/todokanban/auth/login', json={
+    client.post('/todokanban/api/auth/login', json={
         'login_id': 'testuser',
         'password': 'password'
     })
@@ -364,6 +364,31 @@ class TestUpdateTask:
         task = repo.find_by_id(task_id)
         assert task['status'] == 'pending'
         assert task['completed_date'] is None
+
+    def test_update_task_with_custom_completed_date(
+        self, logged_in_client, test_db, test_user_id, test_group_id
+    ):
+        """完了日を手動で設定できる"""
+        repo = TaskRepository(test_db)
+        task_id = repo.create_task(
+            user_id=test_user_id,
+            group_id=test_group_id,
+            task_name='テスト',
+            work_date='2026-01-15'
+        )
+
+        # 完了に変更し、完了日を手動で指定
+        response = logged_in_client.put(f'/todokanban/api/tasks/{task_id}', json={
+            'taskName': 'テスト',
+            'workDate': '2026-01-15',
+            'status': 'completed',
+            'completedDate': '2026-01-20'
+        })
+
+        assert response.status_code == 200
+        task = repo.find_by_id(task_id)
+        assert task['status'] == 'completed'
+        assert task['completed_date'] == '2026-01-20'
 
     def test_update_task_not_found(self, logged_in_client):
         """存在しないタスクの更新は404エラー"""

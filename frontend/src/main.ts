@@ -66,6 +66,9 @@ class MainController {
   /** ローディング中フラグ */
   private isLoading = false;
 
+  /** ローカルストレージキー（フィルター設定） */
+  private readonly STORAGE_KEY_FILTER = 'todokanban-filter-settings';
+
   /**
    * コンストラクタ
    */
@@ -88,6 +91,9 @@ class MainController {
    */
   async init(): Promise<void> {
     console.log('MainController: 初期化開始');
+    
+    // ローカルストレージからフィルター設定を復元
+    this.loadFilterSettingsFromStorage();
     
     // イベントリスナーを設定
     this.setupEventListeners();
@@ -116,6 +122,7 @@ class MainController {
     const chkShowCompleted = document.getElementById('chk-show-completed') as HTMLInputElement;
     chkShowCompleted?.addEventListener('change', () => {
       this.filterSettings.showCompleted = chkShowCompleted.checked;
+      this.saveFilterSettingsToStorage();
       this.renderContent();
     });
     
@@ -125,6 +132,7 @@ class MainController {
       radio.addEventListener('change', (e) => {
         const target = e.target as HTMLInputElement;
         this.filterSettings.sortOrder = target.value as 'date' | 'group';
+        this.saveFilterSettingsToStorage();
         this.renderContent();
       });
     });
@@ -334,6 +342,49 @@ class MainController {
     const errorMessage = document.getElementById('error-message');
     if (errorMessage) {
       errorMessage.style.display = 'none';
+    }
+  }
+
+  /**
+   * ローカルストレージからフィルター設定を読み込み
+   */
+  private loadFilterSettingsFromStorage(): void {
+    try {
+      const stored = localStorage.getItem(this.STORAGE_KEY_FILTER);
+      if (stored) {
+        const settings = JSON.parse(stored) as FilterSettings;
+        this.filterSettings = settings;
+        
+        // UIに反映
+        const chkShowCompleted = document.getElementById('chk-show-completed') as HTMLInputElement;
+        if (chkShowCompleted) {
+          chkShowCompleted.checked = settings.showCompleted;
+        }
+        
+        const sortRadios = document.querySelectorAll('input[name="sort-order"]') as NodeListOf<HTMLInputElement>;
+        sortRadios.forEach((radio) => {
+          if (radio.value === settings.sortOrder) {
+            radio.checked = true;
+          }
+        });
+        
+        console.log('フィルター設定を復元しました:', settings);
+      }
+    } catch (error) {
+      console.error('フィルター設定の読み込みに失敗しました:', error);
+      // エラー時はデフォルト設定を使用
+    }
+  }
+
+  /**
+   * フィルター設定をローカルストレージに保存
+   */
+  private saveFilterSettingsToStorage(): void {
+    try {
+      localStorage.setItem(this.STORAGE_KEY_FILTER, JSON.stringify(this.filterSettings));
+      console.log('フィルター設定を保存しました:', this.filterSettings);
+    } catch (error) {
+      console.error('フィルター設定の保存に失敗しました:', error);
     }
   }
 

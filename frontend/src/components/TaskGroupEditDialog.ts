@@ -374,15 +374,15 @@ export class TaskGroupEditDialog {
     }
 
     // 表示モード
-    const statusCell = document.createElement('div');
-    statusCell.className = 'task-row__status';
-    statusCell.textContent = task.status === 'completed' ? '✓' : '';
-    row.appendChild(statusCell);
-
     const nameCell = document.createElement('div');
     nameCell.className = 'task-row__name';
     nameCell.textContent = task.taskName;
     row.appendChild(nameCell);
+
+    const descCell = document.createElement('div');
+    descCell.className = 'task-row__description';
+    descCell.textContent = task.description || '-';
+    row.appendChild(descCell);
 
     const dateCell = document.createElement('div');
     dateCell.className = 'task-row__date';
@@ -402,6 +402,16 @@ export class TaskGroupEditDialog {
     colorIndicator.style.backgroundColor = task.color;
     colorCell.appendChild(colorIndicator);
     row.appendChild(colorCell);
+
+    // 状態表示
+    const statusCell = document.createElement('div');
+    statusCell.className = 'task-row__status';
+    if (task.status === 'completed') {
+      statusCell.textContent = `完了 ${task.completedDate || ''}`;
+    } else {
+      statusCell.textContent = '未実施';
+    }
+    row.appendChild(statusCell);
 
     const actionsCell = document.createElement('div');
     actionsCell.className = 'task-row__actions';
@@ -455,6 +465,15 @@ export class TaskGroupEditDialog {
     nameInput.dataset.testid = `task-name-${task.taskId}`;
     row.appendChild(nameInput);
 
+    // 説明
+    const descInput = document.createElement('input');
+    descInput.type = 'text';
+    descInput.className = 'form-input form-input--desc';
+    descInput.value = task.description;
+    descInput.placeholder = '説明';
+    descInput.dataset.testid = `task-desc-${task.taskId}`;
+    row.appendChild(descInput);
+
     // 作業日
     const dateInput = document.createElement('input');
     dateInput.type = 'date';
@@ -503,7 +522,7 @@ export class TaskGroupEditDialog {
     saveButton.textContent = '保存';
     saveButton.dataset.testid = `save-task-${task.taskId}`;
     saveButton.addEventListener('click', async () => {
-      await this.saveExistingTask(task.taskId, nameInput.value, dateInput.value, assigneeSelect.value, this.editingColor);
+      await this.saveExistingTask(task.taskId, nameInput.value, descInput.value, dateInput.value, assigneeSelect.value, this.editingColor);
     });
     actionsCell.appendChild(saveButton);
 
@@ -546,6 +565,18 @@ export class TaskGroupEditDialog {
       this.newTasks[index].taskName = (e.target as HTMLInputElement).value;
     });
     row.appendChild(nameInput);
+
+    // 説明
+    const descInput = document.createElement('input');
+    descInput.type = 'text';
+    descInput.className = 'form-input form-input--desc';
+    descInput.value = task.description;
+    descInput.placeholder = '説明';
+    descInput.dataset.testid = `task-desc-new-${index}`;
+    descInput.addEventListener('input', (e) => {
+      this.newTasks[index].description = (e.target as HTMLInputElement).value;
+    });
+    row.appendChild(descInput);
 
     // 作業日
     const dateInput = document.createElement('input');
@@ -663,11 +694,12 @@ export class TaskGroupEditDialog {
    *
    * @param taskId - タスクID
    * @param taskName - タスク名
+   * @param description - 説明
    * @param workDate - 作業日
    * @param assignee - 担当者
    * @param color - 色
    */
-  private async saveExistingTask(taskId: number, taskName: string, workDate: string, assignee: string, color: string): Promise<void> {
+  private async saveExistingTask(taskId: number, taskName: string, description: string, workDate: string, assignee: string, color: string): Promise<void> {
     if (!taskName.trim()) {
       await Dialog.alert('タスク名を入力してください。');
       return;
@@ -676,6 +708,7 @@ export class TaskGroupEditDialog {
     try {
       await put(`/tasks/${taskId}`, {
         taskName: taskName.trim(),
+        description,
         workDate,
         assignee,
         color,
@@ -685,6 +718,7 @@ export class TaskGroupEditDialog {
       const task = this.existingTasks.find(t => t.taskId === taskId);
       if (task) {
         task.taskName = taskName.trim();
+        task.description = description;
         task.workDate = workDate;
         task.assignee = assignee;
         task.color = color;

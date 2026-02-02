@@ -178,7 +178,7 @@ class TestLoginFlow:
         assert response.status_code == 200
 
         # 3. 管理者でログイン
-        response = client.post('/todokanban/auth/login', json={
+        response = client.post('/todokanban/api/auth/login', json={
             'login_id': 'admin',
             'password': 'admin'
         })
@@ -197,10 +197,110 @@ class TestLoginFlow:
         assert '/todokanban/admin' in response.location
 
         # 6. ログアウト
-        response = client.post('/todokanban/auth/logout')
+        response = client.post('/todokanban/api/auth/logout')
         assert response.status_code == 200
 
         # 7. 管理者画面にアクセス -> ログイン画面へリダイレクト
         response = client.get('/todokanban/admin', follow_redirects=False)
         assert response.status_code == 302
         assert '/todokanban/login' in response.location
+
+
+class TestLastAccessTracking:
+    """最終利用日時記録のテスト"""
+
+    def test_last_access_updated_when_user_accesses_main_page(self, app, client):
+        """一般ユーザーがメイン画面にアクセスすると最終利用日時が更新される"""
+        from app.repositories.user_repository import UserRepository
+        from app.database.connection import DatabaseConnection
+
+        # 一般ユーザーを作成
+        db = DatabaseConnection(app.config['DATABASE_PATH'])
+        user_repo = UserRepository(db)
+        user_id = user_repo.create_user(
+            login_id='testuser',
+            display_name='テストユーザー',
+            password='password',
+            role='user'
+        )
+
+        # 最終利用日時は初期状態でNullであることを確認
+        user = user_repo.find_by_id(user_id)
+        assert user['last_access_at'] is None
+
+        # ログイン
+        client.post('/todokanban/api/auth/login', json={
+            'login_id': 'testuser',
+            'password': 'password'
+        })
+
+        # メイン画面にアクセス
+        response = client.get('/todokanban/')
+        assert response.status_code == 200
+
+        # 最終利用日時が更新されていることを確認
+        user = user_repo.find_by_id(user_id)
+        assert user['last_access_at'] is not None
+
+    def test_last_access_not_updated_for_admin(self, client):
+        """管理者はメイン画面にアクセスしないため最終利用日時は更新されない"""
+        from app.database.connection import DatabaseConnection
+        from app.repositories.user_repository import UserRepository
+        import os
+
+        # 管理者でログイン
+        client.post('/todokanban/api/auth/login', json={
+            'login_id': 'admin',
+            'password': 'admin'
+        })
+
+        # メイン画面にアクセス -> 管理者画面にリダイレクト
+        response = client.get('/todokanban/', follow_redirects=False)
+        assert response.status_code == 302
+        assert '/todokanban/admin' in response.location
+
+        # 管理者の最終利用日時はNullのまま
+        with client.application.app_context():
+            db_path = client.application.config['DATABASE_PATH']
+            db = DatabaseConnection(db_path)
+            user_repo = UserRepository(db)
+            admin = user_repo.find_by_login_id('admin')
+            assert admin['last_access_at'] is None
+
+    def test_last_access_updates_on_each_main_page_access(self, app, client):
+        """メイン画面にアクセスするたびに最終利用日時が更新される"""
+        import time
+        from app.repositories.user_repository import UserRepository
+        from app.database.connection import DatabaseConnection
+
+        # 一般ユーザーを作成
+        db = DatabaseConnection(app.config['DATABASE_PATH'])
+        user_repo = UserRepository(db)
+        user_id = user_repo.create_user(
+            login_id='multiuser',
+            display_name='複数回アクセステスト',
+            password='password',
+            role='user'
+        )
+
+        # ログイン
+        client.post('/todokanban/api/auth/login', json={
+            'login_id': 'multiuser',
+            'password': 'password'
+        })
+
+        # 1回目のアクセス
+        client.get('/todokanban/')
+        user1 = user_repo.find_by_id(user_id)
+        first_access = user1['last_access_at']
+
+        # 少し待つ
+        time.sleep(1)
+
+        # 2回目のアクセス
+        client.get('/todokanban/')
+        user2 = user_repo.find_by_id(user_id)
+        second_access = user2['last_access_at']
+
+        # 2回目の方が新しい日時になっている
+        assert second_access > first_access

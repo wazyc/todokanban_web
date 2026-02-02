@@ -12,6 +12,7 @@ interface User {
   loginId: string;
   displayName: string;
   role: string;
+  lastAccessAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -236,6 +237,9 @@ class AdminPage {
     // 作成日時をフォーマット
     const createdAt = this.formatDate(user.createdAt);
 
+    // 最終利用日時をフォーマット
+    const lastAccessAt = user.lastAccessAt ? this.formatDate(user.lastAccessAt) : '-';
+
     // 管理者以外の場合のみ操作ボタンを表示
     const actions =
       user.role === 'admin'
@@ -254,6 +258,7 @@ class AdminPage {
       <td>${this.escapeHtml(user.displayName)}</td>
       <td><span class="role-badge ${roleClass}">${roleLabel}</span></td>
       <td>${createdAt}</td>
+      <td>${lastAccessAt}</td>
       <td class="actions">${actions}</td>
     `;
 
@@ -410,7 +415,7 @@ class AdminPage {
    */
   private async handleLogout(): Promise<void> {
     try {
-      await fetch(`/${window.APP_ROOT}/auth/logout`, {
+      await fetch(`/${window.APP_ROOT}/api/auth/logout`, {
         method: 'POST',
         credentials: 'same-origin',
       });

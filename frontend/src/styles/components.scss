@@ -703,7 +703,7 @@
 }
 
 .normal-mode__status {
-  width: 100px;
+  width: 200px;
 }
 
 .normal-mode__group {
@@ -776,12 +776,12 @@
   background-color: $color-gray-200;
 }
 
-.kanban-mode__column--today {
-  background-color: rgba($color-primary, 0.1);
+.kanban-mode__column--weekend {
+  background-color: #fdd8d8; // 薄いピンク
 }
 
-.kanban-mode__column--weekend {
-  background-color: rgba($color-warning, 0.1);
+.kanban-mode__column--today {
+  background-color: #d4ebfc; // 薄い青（週末より優先）
 }
 
 .kanban-mode__column-header {
@@ -977,7 +977,11 @@
 }
 
 .task-edit-form {
-  margin-bottom: $spacing-4;
+  margin-bottom: $spacing-3;
+  
+  .form-group {
+    margin-bottom: $spacing-3;
+  }
 }
 
 .task-edit-form__value {
@@ -987,8 +991,8 @@
 
 .task-edit-dialog__delete-section {
   border-top: $border-width solid $border-color;
-  padding-top: $spacing-4;
-  margin-top: $spacing-4;
+  padding-top: $spacing-3;
+  margin-top: $spacing-2;
 }
 
 // ========================================
@@ -1056,6 +1060,35 @@
 .status-toggle-label--completed {
   color: $color-success;
   font-weight: $font-weight-medium;
+}
+
+.status-completed-date-label {
+  font-size: $font-size-sm;
+  color: $color-gray-600;
+  margin-left: $spacing-2;
+}
+
+.status-completed-date-value {
+  font-size: $font-size-sm;
+  color: $color-gray-700;
+  font-weight: $font-weight-medium;
+  
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.status-completed-date-input {
+  font-size: $font-size-sm;
+  padding: $spacing-1 $spacing-2;
+  border: $border-width solid $color-gray-300;
+  border-radius: $border-radius-sm;
+  
+  &:focus {
+    outline: none;
+    border-color: $color-primary;
+    box-shadow: 0 0 0 3px rgba($color-primary, 0.1);
+  }
 }
 
 // ========================================
@@ -1233,7 +1266,7 @@
 
 .task-row {
   display: grid;
-  grid-template-columns: 30px 1fr 120px 100px 40px auto;
+  grid-template-columns: 200px 150px 120px 100px 40px 100px auto;
   gap: $spacing-3;
   padding: $spacing-3 $spacing-4;
   border-bottom: $border-width solid $border-color;
@@ -1267,15 +1300,30 @@
 .task-row--editing,
 .task-row--new {
   // 編集モードはステータス列がなく、色選択はColorPickerで担当者の右に表示
-  grid-template-columns: 1fr 130px 100px 40px auto;
+  grid-template-columns: 200px 200px 150px 150px 40px 200px;
   background-color: $color-gray-50;
 }
 
 .task-row__status {
-  width: 30px;
-  text-align: center;
-  color: $color-success;
-  font-weight: $font-weight-bold;
+  width: 100px;
+  text-align: left;
+  color: $color-gray-700;
+  font-size: $font-size-sm;
+  white-space: nowrap;
+}
+
+.task-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-row__description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: $color-gray-600;
+  font-size: $font-size-sm;
 }
 
 .task-row__name,
@@ -1317,6 +1365,7 @@
   gap: $spacing-2;
   justify-content: flex-end;
   min-width: 160px;
+  flex-shrink: 0;
 }
 
 .task-set-section {

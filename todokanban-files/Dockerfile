@@ -8,7 +8,13 @@ WORKDIR /app
 # システム依存関係のインストール
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
+    tzdata \
+    gosu \
     && rm -rf /var/lib/apt/lists/*
+
+# タイムゾーンの設定
+ENV TZ=Asia/Tokyo
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # Python依存関係のインストール
 COPY config/requirements.txt /app/config/requirements.txt
@@ -20,10 +26,14 @@ COPY . /app
 # 必要なディレクトリの作成
 RUN mkdir -p /app/db /app/logs
 
-# 非rootユーザーの作成と切り替え
-RUN useradd --create-home --shell /bin/bash appuser && \
+# 非rootユーザーの作成
+RUN groupadd -g 1000 appuser && \
+    useradd -u 1000 -g 1000 --create-home --shell /bin/bash appuser && \
     chown -R appuser:appuser /app
-USER appuser
+
+# エントリーポイントスクリプトのコピーと実行権限付与
+COPY docker-entrypoint.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # ポートの公開
 EXPOSE 5000
@@ -33,5 +43,6 @@ ENV FLASK_ENV=development
 ENV FLASK_DEBUG=1
 ENV PYTHONUNBUFFERED=1
 
-# アプリケーションの起動
-CMD ["python", "-m", "flask", "run", "--host=0.0.0.0", "--port=5000"]
+# エントリーポイントとコマンドの設定
+ENTRYPOINT ["docker-entrypoint.sh"]
+CMD ["gunicorn", "--config", "gunicorn.conf.py", "app:application"]

@@ -20,10 +20,20 @@ def create_app(test_config=None):
     Returns:
         Flask: 設定済みのFlaskアプリケーション
     """
+    # APP_ROOTを取得（test_configまたは環境変数から）
+    # 静的ファイルのURLパスに使用するため、先に取得する
+    # 先頭・末尾のスラッシュを除去して正規化（例: "todo/" → "todo"）
+    if test_config and 'APP_ROOT' in test_config:
+        app_root = test_config['APP_ROOT'].strip('/')
+    else:
+        app_root = os.environ.get('APP_ROOT', 'todokanban').strip('/')
+
     # アプリケーションインスタンスの作成
+    # static_url_pathにAPP_ROOTを含めることで、リバースプロキシ配下でも静的ファイルが正しく配信される
     app = Flask(
         __name__,
         static_folder='../static',
+        static_url_path=f'/{app_root}/static',
         template_folder='../templates'
     )
 
@@ -56,10 +66,11 @@ def _configure_app(app: Flask, test_config=None):
         test_config: テスト用の設定辞書
     """
     # デフォルト設定
+    # APP_ROOTは先頭・末尾のスラッシュを除去して正規化
     app.config.from_mapping(
         SECRET_KEY=os.environ.get('SECRET_KEY', 'dev-secret-key'),
         DATABASE_PATH=os.environ.get('DATABASE_PATH', '/app/db/todokanban.db'),
-        APP_ROOT=os.environ.get('APP_ROOT', 'todokanban'),
+        APP_ROOT=os.environ.get('APP_ROOT', 'todokanban').strip('/'),
         LOG_DIR=os.environ.get('LOG_DIR', '/app/logs'),
         LOG_LEVEL=os.environ.get('LOG_LEVEL', 'DEBUG'),
         # セッション設定

@@ -7,6 +7,7 @@
 const path = require('path');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
+const TerserPlugin = require('terser-webpack-plugin');
 
 module.exports = (env, argv) => {
   const isProduction = argv.mode === 'production';
@@ -84,8 +85,21 @@ module.exports = (env, argv) => {
 
     // 最適化設定
     optimization: {
+      minimize: isProduction,  // 本番ビルド時のみミニファイを有効化
       minimizer: [
-        '...',  // デフォルトのminimizer（terser）を維持
+        // JavaScriptのミニファイ
+        new TerserPlugin({
+          terserOptions: {
+            compress: {
+              drop_console: false,  // console.logを残す（必要に応じてtrueに変更）
+            },
+            format: {
+              comments: false,  // コメントを削除
+            },
+          },
+          extractComments: false,  // ライセンスコメントを別ファイルに抽出しない
+        }),
+        // CSSのミニファイ
         new CssMinimizerPlugin(),
       ],
     },
