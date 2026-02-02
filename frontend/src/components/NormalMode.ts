@@ -6,6 +6,7 @@
  */
 
 import { Task, TaskGroup, FilterSettings, GroupedTasks } from '../types';
+import { formatDate, getWeekday } from '../utils/dateUtils';
 
 /**
  * 通常モードのオプション
@@ -17,31 +18,6 @@ export interface NormalModeOptions {
   onGroupClick: (group: TaskGroup) => void;
   /** グループ削除時のコールバック（オプション） */
   onGroupDelete?: (group: TaskGroup) => void;
-}
-
-/**
- * 日付をフォーマット
- *
- * @param dateStr - 日付文字列（YYYY-MM-DD形式）
- * @returns フォーマット済み日付（MM/DD形式）
- */
-function formatDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${month}/${day}`;
-}
-
-/**
- * 曜日を取得
- *
- * @param dateStr - 日付文字列（YYYY-MM-DD形式）
- * @returns 曜日文字列
- */
-function getWeekday(dateStr: string): string {
-  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
-  const date = new Date(dateStr);
-  return weekdays[date.getDay()];
 }
 
 /**

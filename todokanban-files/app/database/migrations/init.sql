@@ -14,8 +14,8 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'user',
     last_access_at DATETIME,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
 -- タスクグループテーブル
@@ -24,8 +24,8 @@ CREATE TABLE IF NOT EXISTS task_groups (
     group_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     group_name TEXT,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
@@ -42,8 +42,8 @@ CREATE TABLE IF NOT EXISTS tasks (
     status TEXT NOT NULL DEFAULT 'pending',
     completed_date DATE,
     color TEXT NOT NULL DEFAULT '#5B9BD5',
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (group_id) REFERENCES task_groups(group_id) ON DELETE CASCADE
 );
@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS assignee_master (
     assignee_id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
     assignee_name TEXT NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
@@ -66,8 +66,8 @@ CREATE TABLE IF NOT EXISTS task_sets (
     user_id INTEGER NOT NULL,
     task_set_name TEXT NOT NULL,
     description TEXT,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS task_set_items (
     description TEXT,
     days_offset INTEGER NOT NULL DEFAULT 0,
     color TEXT NOT NULL DEFAULT '#5B9BD5',
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
     FOREIGN KEY (task_set_id) REFERENCES task_sets(task_set_id) ON DELETE CASCADE
 );
 
@@ -118,12 +118,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_task_set_items_task_set_order ON task_set_
 -- ============================================================
 
 -- ユーザー更新日時自動更新トリガー
--- レコード更新時にupdated_atを自動更新する
+-- レコード更新時にupdated_atを自動更新する（日本時間）
 CREATE TRIGGER IF NOT EXISTS update_user_timestamp
 AFTER UPDATE ON users
 FOR EACH ROW
 BEGIN
-    UPDATE users SET updated_at = CURRENT_TIMESTAMP WHERE user_id = NEW.user_id;
+    UPDATE users SET updated_at = datetime('now', 'localtime') WHERE user_id = NEW.user_id;
 END;
 
 -- タスクグループ更新日時自動更新トリガー
@@ -131,7 +131,7 @@ CREATE TRIGGER IF NOT EXISTS update_task_group_timestamp
 AFTER UPDATE ON task_groups
 FOR EACH ROW
 BEGIN
-    UPDATE task_groups SET updated_at = CURRENT_TIMESTAMP WHERE group_id = NEW.group_id;
+    UPDATE task_groups SET updated_at = datetime('now', 'localtime') WHERE group_id = NEW.group_id;
 END;
 
 -- タスク更新日時自動更新トリガー
@@ -139,7 +139,7 @@ CREATE TRIGGER IF NOT EXISTS update_task_timestamp
 AFTER UPDATE ON tasks
 FOR EACH ROW
 BEGIN
-    UPDATE tasks SET updated_at = CURRENT_TIMESTAMP WHERE task_id = NEW.task_id;
+    UPDATE tasks SET updated_at = datetime('now', 'localtime') WHERE task_id = NEW.task_id;
 END;
 
 -- タスクセット更新日時自動更新トリガー
@@ -147,7 +147,7 @@ CREATE TRIGGER IF NOT EXISTS update_task_set_timestamp
 AFTER UPDATE ON task_sets
 FOR EACH ROW
 BEGIN
-    UPDATE task_sets SET updated_at = CURRENT_TIMESTAMP WHERE task_set_id = NEW.task_set_id;
+    UPDATE task_sets SET updated_at = datetime('now', 'localtime') WHERE task_set_id = NEW.task_set_id;
 END;
 
 -- ============================================================

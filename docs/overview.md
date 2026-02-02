@@ -51,6 +51,7 @@
 | ファイル | 内容 |
 |---------|------|
 | [TechnicalNotes/01_E2Eテスト手順書.md](TechnicalNotes/01_E2Eテスト手順書.md) | E2Eテスト手順 |
+| [TechnicalNotes/02_日本時間対応.md](TechnicalNotes/02_日本時間対応.md) | 日本時間での日付表示対応 |
 | [TechnicalNotes/completed_date_edit_feature.md](TechnicalNotes/completed_date_edit_feature.md) | 完了日編集機能の実装 |
 
 ## ディレクトリ構造
