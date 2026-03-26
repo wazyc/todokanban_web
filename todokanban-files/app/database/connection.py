@@ -46,7 +46,13 @@ class DatabaseConnection:
         """
         db_dir = os.path.dirname(self.db_path)
         if db_dir:  # 空文字列でない場合のみ
-            os.makedirs(db_dir, exist_ok=True)
+            try:
+                os.makedirs(db_dir, exist_ok=True)
+            except PermissionError as e:
+                raise PermissionError(
+                    f'データベースディレクトリの作成に失敗しました: {db_dir}\n'
+                    f'権限を確認してください。エラー: {e}'
+                )
 
     @contextmanager
     def get_connection(self) -> Generator[sqlite3.Connection, None, None]:

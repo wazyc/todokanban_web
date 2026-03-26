@@ -14,7 +14,9 @@ export interface KanbanModeOptions {
   /** タスククリック時のコールバック */
   onTaskClick: (task: Task) => void;
   /** タスク日付変更時のコールバック（ドラッグ＆ドロップ） */
-  onTaskDateChange?: (taskId: number, newDate: string) => void;
+  onTaskDateChange?: (taskId: number, newDate: string, insertOrder?: number) => void;
+  /** タスク並び替え時のコールバック（同じ日付内での並び替え） */
+  onTaskReorder?: (workDate: string, tasksData: Array<{taskId: number; order: number}>) => void;
 }
 
 /**
@@ -177,6 +179,7 @@ export class KanbanMode {
     // ドラッグ開始イベント
     card.addEventListener('dragstart', (e) => {
       e.dataTransfer?.setData('text/plain', String(task.taskId));
+      e.dataTransfer?.setData('application/x-task-workdate', task.workDate);
       card.classList.add('kanban-mode__card--dragging');
     });
 
@@ -245,6 +248,33 @@ export class KanbanMode {
   }
 
   /**
+   * ドラッグ中の要素の挿入位置を取得
+   *
+   * @param container - カードコンテナ
+   * @param y - マウスのY座標
+   * @returns 挿入位置の要素（末尾の場合はnull）
+   */
+  private getDragAfterElement(container: HTMLElement, y: number): Element | null {
+    const draggableElements = [
+      ...container.querySelectorAll('.kanban-mode__card:not(.kanban-mode__card--dragging)')
+    ];
+
+    return draggableElements.reduce<{ offset: number; element: Element | null }>(
+      (closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+
+        if (offset < 0 && offset > closest.offset) {
+          return { offset: offset, element: child };
+        } else {
+          return closest;
+        }
+      },
+      { offset: Number.NEGATIVE_INFINITY, element: null }
+    ).element;
+  }
+
+  /**
    * 日付列を作成
    *
    * @param date - 日付
@@ -281,9 +311,19 @@ export class KanbanMode {
     column.addEventListener('drop', (e) => {
       e.preventDefault();
       column.classList.remove('kanban-mode__column--drag-over');
+      
       const taskId = Number(e.dataTransfer?.getData('text/plain'));
-      if (taskId && this.options.onTaskDateChange) {
-        this.options.onTaskDateChange(taskId, dateKey);
+      const originalWorkDate = e.dataTransfer?.getData('application/x-task-workdate');
+      
+      if (!taskId || !this.options.onTaskDateChange) return;
+      
+      // 日付が異なる場合のみ処理（同じ日付内の移動はカードコンテナで処理済み）
+      if (originalWorkDate !== dateKey) {
+        // 末尾に追加（現在のカード数を取得）
+        const currentCards = cardContainer.querySelectorAll('.kanban-mode__card');
+        const insertOrder = currentCards.length;
+        
+        this.options.onTaskDateChange(taskId, dateKey, insertOrder);
       }
     });
 
@@ -311,6 +351,57 @@ export class KanbanMode {
       const card = this.createTaskCard(task);
       cardContainer.appendChild(card);
     }
+
+    // カードコンテナにドラッグオーバーイベント（同じ日付内での並び替え用）
+    cardContainer.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      const draggingCard = document.querySelector('.kanban-mode__card--dragging');
+      if (!draggingCard) return;
+
+      const afterElement = this.getDragAfterElement(cardContainer, e.clientY);
+      if (afterElement == null) {
+        cardContainer.appendChild(draggingCard);
+      } else {
+        cardContainer.insertBefore(draggingCard, afterElement);
+      }
+    });
+
+    // カードコンテナにドロップイベント（同じ日付内での並び替え用）
+    cardContainer.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation(); // 列のドロップイベントを抑制
+
+      const taskId = Number(e.dataTransfer?.getData('text/plain'));
+      const originalWorkDate = e.dataTransfer?.getData('application/x-task-workdate');
+
+      if (!taskId) return;
+
+      // カードコンテナ内の全タスク情報を順番に取得（ドロップ後の状態）
+      const tasksData: Array<{taskId: number; order: number}> = [];
+      const cards = cardContainer.querySelectorAll('.kanban-mode__card');
+      cards.forEach((card, index) => {
+        const cardTaskId = Number((card as HTMLElement).dataset.taskId);
+        if (cardTaskId) {
+          tasksData.push({ taskId: cardTaskId, order: index });
+        }
+      });
+
+      // 日付が異なる場合は日付移動として処理
+      if (originalWorkDate && originalWorkDate !== dateKey) {
+        if (this.options.onTaskDateChange) {
+          // ドロップされたタスクの新しい順序を取得
+          const movedTask = tasksData.find(t => t.taskId === taskId);
+          const insertOrder = movedTask ? movedTask.order : 0;
+          
+          this.options.onTaskDateChange(taskId, dateKey, insertOrder);
+        }
+      } else {
+        // 同じ日付内での並び替え
+        if (this.options.onTaskReorder) {
+          this.options.onTaskReorder(dateKey, tasksData);
+        }
+      }
+    });
 
     column.appendChild(cardContainer);
 

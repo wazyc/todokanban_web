@@ -6,6 +6,7 @@ TODO Kanban Web Flaskアプリケーション
 
 import os
 import logging
+from datetime import timedelta
 from logging.handlers import RotatingFileHandler
 from flask import Flask, jsonify
 
@@ -65,24 +66,59 @@ def _configure_app(app: Flask, test_config=None):
         app: Flaskアプリケーション
         test_config: テスト用の設定辞書
     """
+    # 開発環境判定: Docker環境では/app配下、ローカル開発ではプロジェクトルート配下を使用
+    # /appディレクトリが存在し、かつ書き込み可能な場合はDocker環境と判定
+    is_docker = os.path.exists('/app') and os.access('/app', os.W_OK)
+    
+    # デフォルトパスの設定
+    if is_docker:
+        # Docker環境: コンテナ内のパス
+        default_db_path = '/app/db/todokanban.db'
+        default_log_dir = '/app/logs'
+    else:
+        # ローカル開発環境: プロジェクトルート配下
+        # このファイルは todokanban-files/app/__init__.py なので、2階層上がプロジェクトルート
+        project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+        default_db_path = os.path.join(project_root, 'db', 'todokanban.db')
+        default_log_dir = os.path.join(project_root, 'logs')
+    
+    # 環境変数から設定を取得（空文字列の場合はデフォルト値を使用）
+    database_path = os.environ.get('DATABASE_PATH') or default_db_path
+    log_dir = os.environ.get('LOG_DIR') or default_log_dir
+    
+    # セッションクッキーの有効期限（日数、デフォルト30日）
+    session_lifetime_days = int(os.environ.get('SESSION_LIFETIME_DAYS', '30'))
+    
+    # セッションクッキーの Secure フラグ（HTTPS必須化、本番環境で推奨）
+    session_cookie_secure = os.environ.get('SESSION_COOKIE_SECURE', '0') in ('1', 'true', 'True', 'yes')
+    
     # デフォルト設定
     # APP_ROOTは先頭・末尾のスラッシュを除去して正規化
     app.config.from_mapping(
         SECRET_KEY=os.environ.get('SECRET_KEY', 'dev-secret-key'),
-        DATABASE_PATH=os.environ.get('DATABASE_PATH', '/app/db/todokanban.db'),
+        DATABASE_PATH=database_path,
         APP_ROOT=os.environ.get('APP_ROOT', 'todokanban').strip('/'),
-        LOG_DIR=os.environ.get('LOG_DIR', '/app/logs'),
+        LOG_DIR=log_dir,
         LOG_LEVEL=os.environ.get('LOG_LEVEL', 'DEBUG'),
         # セッション設定
-        SESSION_TYPE='filesystem',
-        SESSION_PERMANENT=False,
+        PERMANENT_SESSION_LIFETIME=timedelta(days=session_lifetime_days),
         SESSION_COOKIE_SAMESITE='Lax',
         SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SECURE=session_cookie_secure,
+        # 以下は Flask-Session 用（現在未使用のため無効）
+        SESSION_TYPE='filesystem',
+        SESSION_PERMANENT=False,
     )
 
     # テスト設定のオーバーライド
     if test_config is not None:
         app.config.update(test_config)
+    
+    # デバッグ: 環境判定結果と設定パスを出力（開発時のみ）
+    if os.environ.get('FLASK_DEBUG') == '1':
+        print(f'[DEBUG] 環境判定: Docker={is_docker}')
+        print(f'[DEBUG] DATABASE_PATH: {app.config.get("DATABASE_PATH")}')
+        print(f'[DEBUG] LOG_DIR: {app.config.get("LOG_DIR")}')
 
 
 def _configure_logging(app: Flask):
@@ -94,10 +130,21 @@ def _configure_logging(app: Flask):
     """
     log_level_str = app.config.get('LOG_LEVEL', 'DEBUG')
     log_level = getattr(logging, log_level_str.upper(), logging.DEBUG)
-    log_dir = app.config.get('LOG_DIR', '/app/logs')
+    log_dir = app.config.get('LOG_DIR')
+    
+    # LOG_DIRが設定されていない場合はエラー
+    if not log_dir:
+        raise ValueError('LOG_DIRが設定されていません')
 
-    # ログディレクトリの作成
-    os.makedirs(log_dir, exist_ok=True)
+    # ログディレクトリの作成（親ディレクトリも含めて作成）
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+    except PermissionError as e:
+        # 権限エラーの場合は詳細なエラーメッセージを出力
+        raise PermissionError(
+            f'ログディレクトリの作成に失敗しました: {log_dir}\n'
+            f'権限を確認してください。エラー: {e}'
+        )
 
     # ログフォーマット
     formatter = logging.Formatter(
@@ -146,6 +193,17 @@ def _initialize_database(app: Flask):
     if not db_path:
         app.logger.warning('DATABASE_PATHが設定されていません')
         return
+
+    # データベースディレクトリの作成（親ディレクトリも含めて作成）
+    db_dir = os.path.dirname(db_path)
+    try:
+        os.makedirs(db_dir, exist_ok=True)
+    except PermissionError as e:
+        app.logger.error(f'データベースディレクトリの作成に失敗しました: {db_dir}')
+        raise PermissionError(
+            f'データベースディレクトリの作成に失敗しました: {db_dir}\n'
+            f'権限を確認してください。エラー: {e}'
+        )
 
     try:
         db = DatabaseConnection(db_path)

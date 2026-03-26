@@ -63,6 +63,16 @@ class TaskRepository(BaseRepository):
         Returns:
             作成されたタスクのID
         """
+        # その日付の最大display_orderを取得
+        query = """
+            SELECT MAX(display_order) as max_order
+            FROM tasks
+            WHERE user_id = ? AND work_date = ?
+        """
+        result = self.execute_query(query, [user_id, work_date])
+        max_order = result[0]['max_order'] if result and result[0]['max_order'] is not None else -1
+        new_order = max_order + 1
+        
         return self.insert({
             'user_id': user_id,
             'group_id': group_id,
@@ -70,7 +80,8 @@ class TaskRepository(BaseRepository):
             'work_date': work_date,
             'description': description,
             'assignee': assignee,
-            'color': color or self.DEFAULT_COLOR
+            'color': color or self.DEFAULT_COLOR,
+            'display_order': new_order
         })
 
     def find_by_user_id(
@@ -107,7 +118,11 @@ class TaskRepository(BaseRepository):
             query += " AND work_date <= ?"
             params.append(to_date)
 
-        query += " ORDER BY work_date ASC, task_id ASC"
+        query += """
+            ORDER BY work_date ASC,
+                     CASE WHEN display_order IS NULL THEN task_id ELSE display_order END ASC,
+                     task_id ASC
+        """
 
         return self.execute_query(query, params)
 
@@ -157,7 +172,11 @@ class TaskRepository(BaseRepository):
             query += " AND status = ?"
             params.append(status)
 
-        query += " ORDER BY work_date ASC, task_id ASC"
+        query += """
+            ORDER BY work_date ASC,
+                     CASE WHEN display_order IS NULL THEN task_id ELSE display_order END ASC,
+                     task_id ASC
+        """
 
         return self.execute_query(query, params)
 
@@ -331,6 +350,78 @@ class TaskRepository(BaseRepository):
             task_ids.append(task_id)
 
         return task_ids
+
+    def reorder_tasks_in_date(
+        self,
+        user_id: int,
+        work_date: str,
+        tasks_data: List[Dict[str, Any]]
+    ) -> bool:
+        """
+        指定日付のタスクの並び順を一括更新
+        
+        引数で渡されたタスクを指定順に配置し、
+        渡されなかったタスクは既存のdisplay_order順で末尾に配置する。
+
+        Args:
+            user_id: ユーザーID
+            work_date: 作業日
+            tasks_data: タスク情報のリスト
+                       各要素: {'taskId': int, 'order': int}
+
+        Returns:
+            更新成功時True
+        """
+        with self.db.get_connection() as conn:
+            cursor = conn.cursor()
+            
+            # 引数で渡されたタスクIDのセット
+            specified_task_ids = {task_data['taskId'] for task_data in tasks_data}
+            
+            # 指定されたタスクの並び順を更新
+            for task_data in tasks_data:
+                task_id = task_data['taskId']
+                new_order = task_data['order']
+                cursor.execute(
+                    """
+                    UPDATE tasks
+                    SET display_order = ?
+                    WHERE task_id = ? AND user_id = ? AND work_date = ?
+                    """,
+                    [new_order, task_id, user_id, work_date]
+                )
+            
+            # その日付の全タスクを取得（指定されなかったタスク用）
+            cursor.execute(
+                """
+                SELECT task_id, display_order
+                FROM tasks
+                WHERE user_id = ? AND work_date = ?
+                ORDER BY 
+                    CASE WHEN display_order IS NULL THEN task_id ELSE display_order END ASC,
+                    task_id ASC
+                """,
+                [user_id, work_date]
+            )
+            all_tasks = cursor.fetchall()
+            
+            # 指定されなかったタスクを末尾に配置
+            next_order = len(tasks_data)  # 指定されたタスクの次の順序
+            for task_row in all_tasks:
+                task_id = task_row[0]
+                if task_id not in specified_task_ids:
+                    cursor.execute(
+                        """
+                        UPDATE tasks
+                        SET display_order = ?
+                        WHERE task_id = ? AND user_id = ? AND work_date = ?
+                        """,
+                        [next_order, task_id, user_id, work_date]
+                    )
+                    next_order += 1
+            
+            conn.commit()
+        return True
 
     def delete_all_by_user(self, user_id: int) -> int:
         """

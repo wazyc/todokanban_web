@@ -190,7 +190,9 @@ def create_tasks_blueprint(app_root: str) -> Blueprint:
             color=data.get('color')
         )
 
-        return success_response({'taskId': task_id}, status_code=201)
+        # 作成されたタスクを取得して返す
+        task = repo.find_by_id_and_user(task_id, user_id)
+        return success_response({'task': format_task(task)}, status_code=201)
 
     @bp.route('/tasks/<int:task_id>', methods=['PUT'])
     @login_required
@@ -390,5 +392,44 @@ def create_tasks_blueprint(app_root: str) -> Blueprint:
             'groupId': group_id,
             'createdTaskCount': len(task_ids)
         }, status_code=201)
+
+    @bp.route('/tasks/reorder', methods=['PUT'])
+    @login_required
+    def reorder_tasks():
+        """
+        タスクの並び順を更新
+
+        リクエストボディ:
+            {
+                "workDate": "2026-02-03",
+                "tasks": [
+                    {"taskId": 15, "order": 0},
+                    {"taskId": 23, "order": 1},
+                    {"taskId": 42, "order": 2}
+                ]
+            }
+
+        Returns:
+            JSON: 成功メッセージ
+        """
+        user_id = get_current_user_id()
+        data = request.get_json()
+
+        work_date = data.get('workDate')
+        tasks_data = data.get('tasks', [])
+
+        if not work_date:
+            return error_response('INVALID_REQUEST', '作業日が指定されていません', status_code=400)
+
+        if not tasks_data:
+            return error_response('INVALID_REQUEST', 'タスク情報が指定されていません', status_code=400)
+
+        try:
+            repo = get_task_repository()
+            repo.reorder_tasks_in_date(user_id, work_date, tasks_data)
+            return success_response({'message': 'タスクの並び順を更新しました'})
+        except Exception as e:
+            current_app.logger.error(f'タスク並び順更新エラー: {e}')
+            return error_response('SERVER_ERROR', 'タスクの並び順更新に失敗しました', status_code=500)
 
     return bp

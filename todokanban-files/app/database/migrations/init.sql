@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     status TEXT NOT NULL DEFAULT 'pending',
     completed_date DATE,
     color TEXT NOT NULL DEFAULT '#5B9BD5',
+    display_order INTEGER,
     created_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
     updated_at DATETIME NOT NULL DEFAULT (datetime('now', 'localtime')),
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
@@ -101,6 +102,8 @@ CREATE INDEX IF NOT EXISTS idx_tasks_group_id ON tasks(group_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_work_date ON tasks(work_date);
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
 CREATE INDEX IF NOT EXISTS idx_tasks_user_status ON tasks(user_id, status);
+-- タスク表示順序インデックス（かんばんモードでの並び替え用）
+CREATE INDEX IF NOT EXISTS idx_tasks_user_date_order ON tasks(user_id, work_date, display_order);
 
 -- 担当者マスタテーブルのインデックス
 CREATE INDEX IF NOT EXISTS idx_assignee_user_id ON assignee_master(user_id);

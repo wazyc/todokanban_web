@@ -133,6 +133,26 @@ class TestLoginEndpoint:
         assert data['data']['authenticated'] is True
         assert data['data']['user']['login_id'] == 'admin'
 
+    def test_login_sets_persistent_cookie(self, client):
+        """ログイン後に永続クッキー（Max-Age または Expires 付き）が発行される"""
+        response = client.post('/todokanban/api/auth/login', json={
+            'login_id': 'admin',
+            'password': 'admin'
+        })
+
+        assert response.status_code == 200
+        
+        # Set-Cookie ヘッダーを取得
+        set_cookie_headers = response.headers.getlist('Set-Cookie')
+        assert len(set_cookie_headers) > 0, 'Set-Cookie ヘッダーが存在しない'
+        
+        # いずれかの Set-Cookie に Max-Age または Expires が含まれることを確認
+        has_expiry = any(
+            'Max-Age=' in header or 'Expires=' in header
+            for header in set_cookie_headers
+        )
+        assert has_expiry, 'Set-Cookie に Max-Age または Expires が含まれていない（セッションクッキーのまま）'
+
 
 class TestLogoutEndpoint:
     """POST /auth/logout のテスト"""

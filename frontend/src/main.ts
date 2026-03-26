@@ -83,6 +83,7 @@ class MainController {
     this.kanbanMode = new KanbanMode({
       onTaskClick: this.handleTaskClick.bind(this),
       onTaskDateChange: this.handleTaskDateChange.bind(this),
+      onTaskReorder: this.handleTaskReorder.bind(this),
     });
   }
 
@@ -409,9 +410,14 @@ class MainController {
    *
    * @param taskId - タスクID
    * @param newDate - 新しい作業日（YYYY-MM-DD形式）
+   * @param insertOrder - 移動先での挿入位置（省略時は末尾）
    */
-  private async handleTaskDateChange(taskId: number, newDate: string): Promise<void> {
-    console.log(`タスク日付変更: taskId=${taskId}, newDate=${newDate}`);
+  private async handleTaskDateChange(
+    taskId: number,
+    newDate: string,
+    insertOrder?: number
+  ): Promise<void> {
+    console.log(`タスク日付変更: taskId=${taskId}, newDate=${newDate}, insertOrder=${insertOrder}`);
     
     // 対象タスクを取得
     const task = this.tasks.find(t => t.taskId === taskId);
@@ -420,13 +426,15 @@ class MainController {
       return;
     }
     
+    const oldDate = task.workDate;
+    
     // 同じ日付への移動は何もしない
-    if (task.workDate === newDate) {
+    if (oldDate === newDate) {
       return;
     }
     
     try {
-      // APIで日付を更新（既存のタスク情報も含める）
+      // 1. タスクの日付を更新
       await put(`/tasks/${taskId}`, {
         taskName: task.taskName,
         workDate: newDate,
@@ -436,13 +444,96 @@ class MainController {
         status: task.status,
       });
       
-      // 即時反映：ローカルのタスクデータを更新して再描画
-      task.workDate = newDate;
-      this.renderContent();
+      // 2. 移動先の日付で順序を設定
+      const targetDateTasks = this.tasks.filter(t => 
+        t.workDate === newDate && t.taskId !== taskId
+      );
+      
+      // 挿入位置が指定されている場合は、その位置に挿入
+      const newOrderTasks: Array<{taskId: number; order: number}> = [];
+      let order = 0;
+      
+      if (insertOrder !== undefined) {
+        // 既存のタスクを順番に配置し、指定位置に移動したタスクを挿入
+        for (let i = 0; i < targetDateTasks.length; i++) {
+          if (i === insertOrder) {
+            newOrderTasks.push({ taskId, order: order++ });
+          }
+          newOrderTasks.push({ taskId: targetDateTasks[i].taskId, order: order++ });
+        }
+        // 末尾への挿入の場合
+        if (insertOrder >= targetDateTasks.length) {
+          newOrderTasks.push({ taskId, order: order++ });
+        }
+      } else {
+        // 挿入位置が指定されていない場合は末尾に追加
+        targetDateTasks.forEach(t => {
+          newOrderTasks.push({ taskId: t.taskId, order: order++ });
+        });
+        newOrderTasks.push({ taskId, order: order++ });
+      }
+      
+      await put('/tasks/reorder', {
+        workDate: newDate,
+        tasks: newOrderTasks,
+      });
+      
+      // 3. 移動元の日付で順序を詰める
+      const sourceDateTasks = this.tasks.filter(t => 
+        t.workDate === oldDate && t.taskId !== taskId
+      );
+      
+      if (sourceDateTasks.length > 0) {
+        const sourceOrderTasks = sourceDateTasks.map((t, index) => ({
+          taskId: t.taskId,
+          order: index
+        }));
+        
+        await put('/tasks/reorder', {
+          workDate: oldDate,
+          tasks: sourceOrderTasks,
+        });
+      }
+      
+      // 4. データを再読み込みして画面を更新
+      await this.loadData();
+      
+      console.log('タスクの日付変更と順序更新が完了しました');
     } catch (error) {
       console.error('タスクの日付変更に失敗しました:', error);
       // エラー時は最新データを取得して再描画
       await this.loadData(true);
+    }
+  }
+
+  /**
+   * タスク並び替えハンドラ
+   *
+   * @param workDate - 作業日
+   * @param tasksData - タスク情報の配列（taskId, order）
+   */
+  private async handleTaskReorder(
+    workDate: string,
+    tasksData: Array<{taskId: number; order: number}>
+  ): Promise<void> {
+    console.log(`タスク並び替え: workDate=${workDate}, tasksData=`, tasksData);
+
+    try {
+      await put('/tasks/reorder', {
+        workDate: workDate,
+        tasks: tasksData,
+      });
+
+      console.log('タスクの並び順を更新しました');
+
+      // データを再読み込みして画面を更新
+      await this.loadData();
+    } catch (error) {
+      console.error('タスク並び替えエラー:', error);
+      alert('タスクの並び替えに失敗しました');
+
+      // エラー時は画面をリロードして元に戻す
+      await this.loadData();
     }
   }
 

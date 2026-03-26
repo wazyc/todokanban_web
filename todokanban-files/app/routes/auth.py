@@ -27,6 +27,9 @@ def create_auth_blueprint(app_root: str) -> Blueprint:
         """
         ログインエンドポイント
 
+        認証成功後、セッションを永続クッキー化（PERMANENT_SESSION_LIFETIME の有効期限で保存）。
+        ブラウザを閉じても再アクセス時にログイン状態が維持される。
+
         Request Body:
             login_id (str): ログインID
             password (str): パスワード
@@ -95,6 +98,7 @@ def create_auth_blueprint(app_root: str) -> Blueprint:
         session['login_id'] = user['login_id']
         session['display_name'] = user['display_name']
         session['role'] = user['role']
+        session.permanent = True
 
         current_app.logger.info(f'ログイン成功: {login_id}')
 

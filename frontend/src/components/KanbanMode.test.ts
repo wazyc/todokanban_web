@@ -270,7 +270,8 @@ describe('KanbanMode', () => {
       const dropEvent = createDragEvent('drop', '1');
       dateColumn.dispatchEvent(dropEvent);
 
-      expect(onTaskDateChange).toHaveBeenCalledWith(1, '2026-02-01');
+      // 列の空白部分へのドロップなので、末尾の位置（1）で呼ばれる
+      expect(onTaskDateChange).toHaveBeenCalledWith(1, '2026-02-01', 1);
     });
 
     it('過去列はドロップ対象外であること', () => {
@@ -421,6 +422,217 @@ describe('KanbanMode', () => {
     it('横スクロール可能なコンテナが生成されること', () => {
       const element = kanbanMode.render(mockTasks, mockGroups);
       expect(element.classList.contains('kanban-mode')).toBe(true);
+    });
+  });
+
+  describe('日付移動時の挿入位置指定', () => {
+    let onTaskClick: jest.Mock;
+    let onTaskDateChange: jest.Mock;
+    let onTaskReorder: jest.Mock;
+
+    /**
+     * 複数のデータを保持できるdataTransferをモックしたカスタムイベントを作成
+     */
+    function createAdvancedDragEvent(type: string, dataMap?: Map<string, string>): Event {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      const storage = dataMap || new Map<string, string>();
+      
+      Object.defineProperty(event, 'dataTransfer', {
+        value: {
+          setData: jest.fn((key: string, value: string) => {
+            storage.set(key, value);
+          }),
+          getData: jest.fn((key: string) => {
+            return storage.get(key) || '';
+          }),
+        },
+      });
+      
+      return event;
+    }
+
+    beforeEach(() => {
+      onTaskClick = jest.fn();
+      onTaskDateChange = jest.fn();
+      onTaskReorder = jest.fn();
+      kanbanMode = new KanbanMode({
+        onTaskClick,
+        onTaskDateChange,
+        onTaskReorder,
+      });
+    });
+
+    it('ドラッグ開始時にtaskIdとworkDateが保存されること', () => {
+      const element = kanbanMode.render(mockTasks, mockGroups);
+      container.appendChild(element);
+
+      const card = element.querySelector('.kanban-mode__card') as HTMLElement;
+      expect(card).not.toBeNull();
+
+      const dragEvent = createAdvancedDragEvent('dragstart');
+      card.dispatchEvent(dragEvent);
+
+      const dataTransfer = (dragEvent as any).dataTransfer;
+      expect(dataTransfer.setData).toHaveBeenCalledWith('text/plain', expect.any(String));
+      expect(dataTransfer.setData).toHaveBeenCalledWith('application/x-task-workdate', expect.any(String));
+    });
+
+    it('異なる日付列へのドロップ時にonTaskDateChangeが挿入位置付きで呼ばれること', () => {
+      // 2つのタスクを同じ日付に配置
+      const testTasks: Task[] = [
+        { ...mockTasks[0], taskId: 10, workDate: '2026-02-03' },
+        { ...mockTasks[0], taskId: 11, workDate: '2026-02-03' },
+        { ...mockTasks[0], taskId: 12, workDate: '2026-02-04' }, // これを移動する
+      ];
+
+      const element = kanbanMode.render(testTasks, mockGroups);
+      container.appendChild(element);
+
+      // 2/4のカードを取得
+      const cards = Array.from(element.querySelectorAll('.kanban-mode__card'));
+      const draggedCard = cards.find(c => (c as HTMLElement).dataset.taskId === '12') as HTMLElement;
+      expect(draggedCard).not.toBeNull();
+
+      // 2/3の列を取得
+      const columns = Array.from(element.querySelectorAll('.kanban-mode__column'));
+      const targetColumn = columns.find(c => (c as HTMLElement).dataset.dateKey === '2026-02-03') as HTMLElement;
+      expect(targetColumn).not.toBeNull();
+
+      const cardContainer = targetColumn.querySelector('.kanban-mode__cards') as HTMLElement;
+      expect(cardContainer).not.toBeNull();
+
+      // ドラッグ開始
+      const dataMap = new Map<string, string>();
+      const dragStartEvent = createAdvancedDragEvent('dragstart', dataMap);
+      draggedCard.dispatchEvent(dragStartEvent);
+
+      // データを設定（実際のイベントハンドラでの動作をシミュレート）
+      dataMap.set('text/plain', '12');
+      dataMap.set('application/x-task-workdate', '2026-02-04');
+
+      // ドラッグされたカードをカードコンテナに追加（先頭に）
+      draggedCard.classList.add('kanban-mode__card--dragging');
+      const firstCard = cardContainer.firstChild;
+      if (firstCard) {
+        cardContainer.insertBefore(draggedCard, firstCard);
+      }
+
+      // ドロップイベント
+      const dropEvent = createAdvancedDragEvent('drop', dataMap);
+      cardContainer.dispatchEvent(dropEvent);
+
+      // onTaskDateChangeが挿入位置0で呼ばれることを確認
+      expect(onTaskDateChange).toHaveBeenCalledWith(12, '2026-02-03', 0);
+      // onTaskReorderは呼ばれないことを確認
+      expect(onTaskReorder).not.toHaveBeenCalled();
+    });
+
+    it('同じ日付列内でのドロップ時にonTaskReorderのみが呼ばれること', () => {
+      // 同じ日付に複数のタスクを配置
+      const testTasks: Task[] = [
+        { ...mockTasks[0], taskId: 20, workDate: '2026-02-03' },
+        { ...mockTasks[0], taskId: 21, workDate: '2026-02-03' },
+        { ...mockTasks[0], taskId: 22, workDate: '2026-02-03' },
+      ];
+
+      const element = kanbanMode.render(testTasks, mockGroups);
+      container.appendChild(element);
+
+      // 2/3の列を取得
+      const columns = Array.from(element.querySelectorAll('.kanban-mode__column'));
+      const column = columns.find(c => (c as HTMLElement).dataset.dateKey === '2026-02-03') as HTMLElement;
+      expect(column).not.toBeNull();
+
+      const cardContainer = column.querySelector('.kanban-mode__cards') as HTMLElement;
+      expect(cardContainer).not.toBeNull();
+
+      // データを設定
+      const dataMap = new Map<string, string>();
+      dataMap.set('text/plain', '20');
+      dataMap.set('application/x-task-workdate', '2026-02-03');
+
+      // ドロップイベント
+      const dropEvent = createAdvancedDragEvent('drop', dataMap);
+      cardContainer.dispatchEvent(dropEvent);
+
+      // onTaskReorderのみが呼ばれることを確認
+      expect(onTaskReorder).toHaveBeenCalledWith('2026-02-03', expect.any(Array));
+      // onTaskDateChangeは呼ばれないことを確認
+      expect(onTaskDateChange).not.toHaveBeenCalled();
+    });
+
+    it('列の空白部分へのドロップ時に末尾の位置でonTaskDateChangeが呼ばれること', () => {
+      const testTasks: Task[] = [
+        { ...mockTasks[0], taskId: 30, workDate: '2026-02-03' },
+        { ...mockTasks[0], taskId: 31, workDate: '2026-02-03' },
+        { ...mockTasks[0], taskId: 32, workDate: '2026-02-04' }, // これを移動
+      ];
+
+      const element = kanbanMode.render(testTasks, mockGroups);
+      container.appendChild(element);
+
+      // 2/3の列を取得
+      const columns = Array.from(element.querySelectorAll('.kanban-mode__column'));
+      const targetColumn = columns.find(c => (c as HTMLElement).dataset.dateKey === '2026-02-03') as HTMLElement;
+      expect(targetColumn).not.toBeNull();
+
+      const cardContainer = targetColumn.querySelector('.kanban-mode__cards') as HTMLElement;
+      const currentCardCount = cardContainer.querySelectorAll('.kanban-mode__card').length;
+
+      // データを設定
+      const dataMap = new Map<string, string>();
+      dataMap.set('text/plain', '32');
+      dataMap.set('application/x-task-workdate', '2026-02-04');
+
+      // 列の空白部分（列自体）にドロップ
+      const dropEvent = createAdvancedDragEvent('drop', dataMap);
+      targetColumn.dispatchEvent(dropEvent);
+
+      // 末尾の位置（既存のカード数）でonTaskDateChangeが呼ばれることを確認
+      expect(onTaskDateChange).toHaveBeenCalledWith(32, '2026-02-03', currentCardCount);
+    });
+
+    it('挿入位置の計算が正確であること', () => {
+      const testTasks: Task[] = [
+        { ...mockTasks[0], taskId: 40, workDate: '2026-02-03' },
+        { ...mockTasks[0], taskId: 41, workDate: '2026-02-03' },
+        { ...mockTasks[0], taskId: 42, workDate: '2026-02-03' },
+        { ...mockTasks[0], taskId: 43, workDate: '2026-02-04' }, // これを真ん中に挿入
+      ];
+
+      const element = kanbanMode.render(testTasks, mockGroups);
+      container.appendChild(element);
+
+      // 2/4のカードを取得
+      const cards = Array.from(element.querySelectorAll('.kanban-mode__card'));
+      const draggedCard = cards.find(c => (c as HTMLElement).dataset.taskId === '43') as HTMLElement;
+      expect(draggedCard).not.toBeNull();
+
+      // 2/3の列を取得
+      const columns = Array.from(element.querySelectorAll('.kanban-mode__column'));
+      const targetColumn = columns.find(c => (c as HTMLElement).dataset.dateKey === '2026-02-03') as HTMLElement;
+      expect(targetColumn).not.toBeNull();
+
+      const cardContainer = targetColumn.querySelector('.kanban-mode__cards') as HTMLElement;
+      const targetCards = cardContainer.querySelectorAll('.kanban-mode__card');
+
+      // ドラッグされたカードを2番目の位置に挿入
+      draggedCard.classList.add('kanban-mode__card--dragging');
+      if (targetCards[1]) {
+        cardContainer.insertBefore(draggedCard, targetCards[1]);
+      }
+
+      // データを設定
+      const dataMap = new Map<string, string>();
+      dataMap.set('text/plain', '43');
+      dataMap.set('application/x-task-workdate', '2026-02-04');
+
+      // ドロップイベント
+      const dropEvent = createAdvancedDragEvent('drop', dataMap);
+      cardContainer.dispatchEvent(dropEvent);
+
+      // insertOrder=1で呼ばれることを確認
+      expect(onTaskDateChange).toHaveBeenCalledWith(43, '2026-02-03', 1);
     });
   });
 });
