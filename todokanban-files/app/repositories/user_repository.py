@@ -115,6 +115,19 @@ class UserRepository(BaseRepository):
 
         return self.update(user_id, {'password_hash': password_hash})
 
+    def update_display_name(self, user_id: int, display_name: str) -> bool:
+        """
+        表示名を更新
+
+        Args:
+            user_id: ユーザーID
+            display_name: 新しい表示名
+
+        Returns:
+            更新成功時はTrue、対象が存在しない場合はFalse
+        """
+        return self.update(user_id, {'display_name': display_name})
+
     def get_all_users(self) -> List[Dict[str, Any]]:
         """
         全ユーザーを取得（password_hashを除く）

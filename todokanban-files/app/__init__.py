@@ -230,6 +230,7 @@ def _register_routes(app: Flask):
     from app.routes.task_sets import create_task_sets_blueprint
     from app.routes.system import create_system_blueprint
     from app.routes.admin import create_admin_blueprint
+    from app.routes.profile import create_profile_blueprint
 
     app_root = app.config.get('APP_ROOT', 'todokanban')
 
@@ -264,6 +265,10 @@ def _register_routes(app: Flask):
     # 管理者APIを登録
     admin_bp = create_admin_blueprint(app_root)
     app.register_blueprint(admin_bp)
+
+    # プロフィールAPIを登録
+    profile_bp = create_profile_blueprint(app_root)
+    app.register_blueprint(profile_bp)
 
     # ヘルスチェックエンドポイント
     @app.route(f'/{app_root}/api/health')

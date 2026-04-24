@@ -5,6 +5,26 @@
  */
 
 /**
+ * ユーザー情報（グローバルオブジェクト）
+ */
+export interface UserInfo {
+  /** ユーザーID */
+  userId: number;
+  /** ログインID */
+  loginId: string;
+  /** 表示名 */
+  displayName: string;
+  /** ロール */
+  role: string;
+}
+
+declare global {
+  interface Window {
+    USER_INFO?: UserInfo;
+  }
+}
+
+/**
  * タスクの状態
  */
 export type TaskStatus = 'pending' | 'completed';

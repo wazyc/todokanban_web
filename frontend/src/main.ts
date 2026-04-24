@@ -612,8 +612,19 @@ class MainController {
   private openSettingsDialog(): void {
     const dialog = new SystemSettingsDialog({
       onResetSuccess: () => this.loadData(true),
+      onDisplayNameChanged: (newDisplayName: string) => this.updateHeaderUserInfo(newDisplayName),
     });
     dialog.show();
+  }
+
+  /**
+   * ヘッダーのユーザー情報表示を更新
+   */
+  private updateHeaderUserInfo(displayName: string): void {
+    const userInfoEl = document.querySelector('.main-header__user-info');
+    if (userInfoEl && window.USER_INFO) {
+      userInfoEl.textContent = `${window.USER_INFO.loginId} / ${displayName}`;
+    }
   }
 
   /**
